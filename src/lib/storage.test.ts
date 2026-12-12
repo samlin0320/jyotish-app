@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PREFS, mergePrefs } from "./storage";
+
+describe("mergePrefs", () => {
+  it("沒存過的欄位用預設值", () => {
+    const prefs = mergePrefs({ termDisplay: "zh" });
+    expect(prefs.termDisplay).toBe("zh");
+    expect(prefs.ayanamsa).toBe(DEFAULT_PREFS.ayanamsa);
+    expect(prefs.dashaYearDays).toBe(365.256364);
+  });
+
+  it("舊版存下來的 365.25 是當時的預設值，換成新的預設（恆星年）", () => {
+    expect(mergePrefs({ dashaYearDays: 365.25 }).dashaYearDays).toBe(365.256364);
+  });
+
+  it("舊版自己選過的其他年天數不動", () => {
+    expect(mergePrefs({ dashaYearDays: 360 }).dashaYearDays).toBe(360);
+    expect(mergePrefs({ dashaYearDays: 365.2422 }).dashaYearDays).toBe(365.2422);
+  });
+
+  it("新版之後再選 365.25 會照存", () => {
+    expect(mergePrefs({ dashaYearDays: 365.25, prefsVersion: 2 }).dashaYearDays).toBe(365.25);
+  });
+
+  it("第 3 版以前存下來的「計入折射」不是使用者選的，換成預設的關", () => {
+    expect(mergePrefs({ prefsVersion: 2, sunriseRefraction: true }).sunriseRefraction).toBe(false);
+    expect(mergePrefs({ sunriseRefraction: true }).sunriseRefraction).toBe(false);
+  });
+
+  it("第 3 版以後選了「計入折射」就照存", () => {
+    expect(mergePrefs({ prefsVersion: 3, sunriseRefraction: true }).sunriseRefraction).toBe(true);
+  });
+});

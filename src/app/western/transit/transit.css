@@ -1,0 +1,564 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 行運與推運頁面專用的樣式。類別都以 t- 開頭，不影響其他頁面。
+   相位的顏色沿用 western.css 在 .w-root 定義的 --w-* 色票（本頁在 .w-root 之內）。 */
+
+.t-root {
+  /* 圓盤的四層底色；深淺兩組色值都寫在 light-dark() 裡，跟著全站的 color-scheme 切換 */
+  --t-band: light-dark(#f4eff3, #353538);
+  --t-outer-ring: light-dark(#f1f6fa, #2b3238);
+  --t-house-ring: light-dark(#fbf8fa, #2f2f32);
+  --t-disc: light-dark(#ffffff, #232325);
+  --t-line: light-dark(#c4bcc6, #56565d);
+  --t-cusp: light-dark(#ddd7de, #46464c);
+  --t-axis: light-dark(#23212a, #f2f2f4);
+  /* 外圈（行運／推運）的星體顏色；globals.css 已經有同名的 --transit */
+  --t-moving: var(--transit);
+}
+
+/* ---------- 工具列與時刻 ---------- */
+
+.t-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.t-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.t-chip-moving {
+  border-color: var(--t-moving);
+  color: var(--t-moving);
+}
+
+.t-moment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.t-moment label {
+  font-weight: 600;
+}
+
+.t-moment input {
+  inline-size: auto;
+  min-inline-size: 13rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-moment-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+}
+
+.t-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.25rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.t-summary div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.t-summary dt {
+  color: var(--muted);
+}
+
+.t-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 雙圈圓盤 ---------- */
+
+.t-wheel-box {
+  margin: 0;
+}
+
+.t-wheel-box figcaption {
+  text-align: center;
+  margin-block-start: 0.25rem;
+}
+
+.t-wheel {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  color: var(--text);
+  overflow: visible;
+}
+
+.t-wheel .t-band {
+  fill: var(--t-band);
+}
+
+.t-wheel .t-outer-ring {
+  fill: var(--t-outer-ring);
+}
+
+.t-wheel .t-house-ring {
+  fill: var(--t-house-ring);
+}
+
+.t-wheel .t-disc {
+  fill: var(--t-disc);
+}
+
+.t-wheel .t-outline {
+  fill: none;
+  stroke: var(--t-line);
+  stroke-width: 1;
+}
+
+.t-wheel .t-link-circle {
+  stroke-dasharray: 2 4;
+  stroke-opacity: 0.55;
+}
+
+.t-wheel .t-sign-line {
+  stroke: var(--t-line);
+  stroke-width: 1;
+}
+
+.t-wheel .t-cusp {
+  stroke: var(--t-cusp);
+  stroke-width: 1;
+}
+
+.t-wheel .t-axis line {
+  stroke: var(--t-axis);
+  stroke-width: 1.8;
+}
+
+.t-wheel .t-house-num {
+  fill: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 相位線：兩端都落在內圈上，有小圓點的那一端是外圈星體 */
+.t-wheel .t-aspect-line {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.t-wheel .t-aspect-end {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.t-wheel .t-aspects.has-selection .t-aspect:not(.active) {
+  opacity: 0.12;
+}
+
+.t-wheel .t-aspects.has-selection .t-aspect.active .t-aspect-line {
+  stroke-width: 2.2;
+  stroke-opacity: 1;
+}
+
+/* 星體 */
+.t-wheel .t-point {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.t-wheel .t-ring-moving {
+  color: var(--t-moving);
+}
+
+.t-wheel .t-ring-natal.w-kind-angle {
+  color: var(--accent);
+}
+
+.t-wheel .t-ring-natal.w-kind-node,
+.t-wheel .t-ring-natal.w-kind-point {
+  color: var(--muted);
+}
+
+.t-wheel .t-point.selected {
+  color: var(--accent);
+}
+
+.t-wheel .t-point:focus-visible {
+  outline: none;
+}
+
+.t-wheel .t-point:focus-visible .t-hit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.t-wheel .t-point.selected .t-hit {
+  fill: var(--accent-soft);
+}
+
+.t-wheel .t-hit {
+  fill: transparent;
+}
+
+.t-wheel .t-leader {
+  stroke: var(--t-line);
+  stroke-width: 1;
+}
+
+.t-wheel .t-dot {
+  fill: currentColor;
+}
+
+.t-wheel .t-angle-text {
+  fill: currentColor;
+  font-size: 13px;
+  font-weight: 700;
+  /* 軸線會穿過這些標籤，加一圈底色讓字清楚 */
+  stroke: var(--t-disc);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.t-wheel .t-ring-moving .t-angle-text {
+  stroke: var(--t-outer-ring);
+}
+
+.t-wheel .t-retro {
+  fill: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.t-wheel .t-degree {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 重要日期的表格 ---------- */
+
+/* 筆數可能上百，表格自己捲動，頁面不會被拉得太長 */
+.t-event-wrap {
+  max-block-size: 34rem;
+  overflow: auto;
+}
+
+.t-event-wrap thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--surface-2);
+}
+
+.t-root .t-past > * {
+  color: var(--muted);
+}
+
+.t-root .t-next > * {
+  background: var(--accent-soft);
+}
+
+/* 凶宮的別名與順序，接在宮位數字後面 */
+.t-root .t-house-note {
+  margin-inline-start: 0.35em;
+  color: var(--t-danger, light-dark(#a3341f, #f0a08f));
+  white-space: nowrap;
+}
+
+.t-root .t-next .tag {
+  margin-inline-start: 0.4rem;
+}
+
+/* ---------- 重要日期的篩選 ---------- */
+
+.t-filters {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.t-filter-bar,
+.t-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* 選單浮在表格上方。定位的基準是整條篩選列而不是各個按鈕，
+   這樣最右邊的選單也不會超出畫面 */
+.t-filter-bar {
+  position: relative;
+}
+
+.t-filter > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.t-filter > summary::-webkit-details-marker {
+  display: none;
+}
+
+.t-filter > summary::after {
+  content: "▾";
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.t-filter[open] > summary {
+  border-color: var(--accent);
+}
+
+.t-filter-count {
+  min-inline-size: 1.3em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.t-filter-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.4rem;
+  inline-size: max-content;
+  max-inline-size: min(22rem, 100%);
+  max-block-size: 20rem;
+  overflow: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+}
+
+.t-filter-panel fieldset {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.t-filter-panel fieldset.t-filter-grid {
+  grid-template-columns: repeat(2, minmax(0, auto));
+  column-gap: 1rem;
+}
+
+.t-filter-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.t-filter-panel .link-button {
+  justify-self: start;
+}
+
+.t-preset {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.t-preset button {
+  border: 0;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.t-preset-apply {
+  padding: 0.1rem 0.4rem 0.1rem 0.7rem;
+}
+
+.t-preset-apply[aria-pressed="true"] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.t-preset-delete {
+  padding: 0.1rem 0.55rem 0.1rem 0.3rem;
+  color: var(--muted);
+}
+
+.t-preset-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.t-preset-save input {
+  inline-size: 11rem;
+  padding-block: 0.2rem;
+}
+
+/* ---------- 凶星凶宮 ---------- */
+
+.t-malefic {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.t-malefic > summary {
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.t-malefic-body {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.t-malefic-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.t-malefic-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+}
+
+.t-malefic-name {
+  min-inline-size: 5.5rem;
+  font-weight: 600;
+}
+
+.t-malefic-table th[scope="row"] {
+  white-space: nowrap;
+}
+
+/* 內容是整句話，窄螢幕時讓它換行，不要整張表橫向捲動 */
+.t-malefic-table td {
+  white-space: normal;
+  min-inline-size: 7rem;
+}
+
+.t-tags .tag {
+  margin-inline: 0 0.25rem;
+  white-space: nowrap;
+}
+
+.t-tags .tag {
+  border-color: var(--w-square, currentColor);
+  color: var(--w-square, inherit);
+}
+
+/* 第八宮那張表的列標題是整句話，窄螢幕要能換行 */
+.t-malefic-table th[scope="row"] {
+  white-space: normal;
+  min-inline-size: 6.5rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+/* ---------- 整組勾選 ---------- */
+
+.t-filter-panel fieldset.t-filter-groups {
+  margin-block-end: 0.5rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.t-filter-panel fieldset.t-filter-groups legend {
+  padding: 0;
+  margin-block-end: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 整組的名稱後面列了成員，會比較長，讓它換行 */
+.t-filter-panel fieldset.t-filter-groups label {
+  align-items: flex-start;
+}
+
+/* ---------- 期間與匯出 ---------- */
+
+.t-range,
+.t-export {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.t-range-row,
+.t-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.t-range label,
+.t-export label {
+  font-weight: 600;
+}
+
+.t-range input[type="date"],
+.t-export select {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-block-size: 2.25rem;
+  padding: 0.2rem 0.5rem;
+  max-inline-size: 100%;
+}
+
+/* ---------- 點日期看當天的星盤 ---------- */
+
+.t-day-link {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-day .t-wheel-box {
+  margin: 0;
+}

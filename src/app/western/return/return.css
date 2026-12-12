@@ -1,0 +1,315 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 返照盤頁面專用的樣式。類別都以 wr- 開頭，不影響其他頁面。
+   顏色沿用 western.css 在 .w-root 上定義的 --w-* 色票（星座環、四元素、五個相位），
+   只有雙圈盤多出來的幾個層次在這裡自己定義，同樣用 light-dark() 跟著 data-theme 切換。 */
+
+.w-root {
+  /* 雙圈盤的四層底色：星座環、返照環、本命宮位環、內盤 */
+  --wr-band: light-dark(#f4eff3, #353538);
+  --wr-ring-outer: light-dark(#fbf8fa, #2f2f32);
+  --wr-ring-inner: light-dark(#f6f2f6, #292a2d);
+  --wr-disc: light-dark(#ffffff, #232325);
+  /* 外圈（返照）與內圈（本命）的符號亮度差異 */
+  --wr-natal-dim: light-dark(#5d5566, #a9a7b4);
+  --wr-return-axis: light-dark(#8c3f6f, #ffa8d6);
+}
+
+/* ---------- 選擇列 ---------- */
+
+.wr-controls {
+  gap: 0.6rem;
+}
+
+.wr-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.wr-field-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wr-field-inline label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.wr-field-inline input[type="number"] {
+  inline-size: 6.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wr-moment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wr-moment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wr-moment:hover {
+  border-color: var(--accent);
+}
+
+.wr-moment.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.wr-moment-tag {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.wr-moment-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wr-moment-zone,
+.wr-moment-utc {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 時刻卡 ---------- */
+
+.wr-moment-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.wr-moment-card dl {
+  margin: 0;
+  flex: 1 1 24rem;
+}
+
+.wr-moment-card dd strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 返照設定 ---------- */
+
+.wr-coord-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+
+.wr-place-fields {
+  padding-inline-start: 1.5rem;
+  border-inline-start: 2px solid var(--line);
+}
+
+/* ---------- 雙圈圓盤 ---------- */
+
+.wr-wheel-box {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.wr-wheel {
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  display: block;
+  overflow: visible;
+}
+
+.wr-band {
+  fill: var(--wr-band);
+}
+
+.wr-ring-outer {
+  fill: var(--wr-ring-outer);
+}
+
+.wr-ring-inner {
+  fill: var(--wr-ring-inner);
+}
+
+.wr-disc {
+  fill: var(--wr-disc);
+}
+
+.wr-outline {
+  fill: none;
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.wr-sign-line {
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.wr-ruler {
+  color: var(--muted);
+}
+
+.wr-cusp-natal {
+  stroke: var(--w-cusp);
+  stroke-width: 1;
+}
+
+.wr-cusp-return {
+  stroke: var(--w-line);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.wr-house-num {
+  fill: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wr-axis-natal line {
+  stroke: var(--w-axis);
+  stroke-width: 1.4;
+}
+
+.wr-axis-return line {
+  stroke: var(--wr-return-axis);
+  stroke-width: 1.6;
+}
+
+.wr-axis-return text {
+  fill: var(--wr-return-axis);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 相位線 */
+
+.wr-aspect-line {
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.wr-aspects.has-selection .wr-aspect-line {
+  stroke-opacity: 0.12 !important;
+}
+
+.wr-aspects.has-selection .wr-aspect-line.active {
+  stroke-opacity: 1 !important;
+  stroke-width: 2;
+}
+
+.wr-aspect-line.w-aspect-conjunction {
+  stroke: var(--w-conjunction);
+}
+
+.wr-aspect-line.w-aspect-opposition {
+  stroke: var(--w-opposition);
+}
+
+.wr-aspect-line.w-aspect-trine {
+  stroke: var(--w-trine);
+}
+
+.wr-aspect-line.w-aspect-square {
+  stroke: var(--w-square);
+}
+
+.wr-aspect-line.w-aspect-sextile {
+  stroke: var(--w-sextile);
+}
+
+/* 星體 */
+
+.wr-point {
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.wr-point.wr-natal {
+  color: var(--wr-natal-dim);
+}
+
+.wr-point.selected {
+  color: var(--accent);
+}
+
+.wr-point:focus-visible {
+  outline: none;
+}
+
+.wr-point:focus-visible .wr-hit {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.wr-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.wr-point:hover .wr-hit {
+  fill: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.wr-leader {
+  stroke: currentColor;
+  stroke-width: 0.8;
+  stroke-opacity: 0.5;
+}
+
+.wr-tick {
+  fill: currentColor;
+}
+
+.wr-angle-text {
+  fill: currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wr-retro {
+  fill: currentColor;
+  font-size: 10px;
+}
+
+.wr-degree {
+  fill: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格裡標示這一列屬於哪一張盤 */
+
+.wr-ring-tag {
+  display: inline-block;
+  margin-inline-end: 0.2rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  font-size: 0.75rem;
+  color: var(--muted);
+}

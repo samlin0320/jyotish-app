@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 雙圈盤：內盤是本命盤，外圈是另一張盤。
+// Gochara：外圈是指定時刻的行運；日返：外圈是太陽回到本命位置那一刻的盤；月返：月亮回到本命位置那一刻的盤。
+// Transit：同一組時間控制，但只畫那一刻的盤（用當時的上升當第一宮），沒有內盤。
+"use client";
+
+import { useEffect, useState } from "react";
+import { ChartSvg } from "@/components/ChartSvg";
+import { computeMoment, findReturn, type MomentFacts } from "@/core/moment";
+import { parseLocalDateTime, utcToLocal, zonedToUtc } from "@/core/time";
+import type { ChartFacts, GrahaPosition } from "@/core/types";
+import { houseFrom } from "@/core/zodiac";
+import {
+  CHART_KINDS,
+  buildChartModel,
+  buildMomentItems,
+  buildOuterItems,
+  buildVargaOuterItems,
+  charaKarakas,
+  chartKindLabel,
+  vargaOf,
+  vargaRows,
+  type ChartKind,
+} from "@/lib/chartItems";
+import { loadEphemeris } from "@/lib/ephemerisClient";
+import { formatCoordinate, formatDateTime, formatOffset } from "@/lib/format";
+import { RASHI_ZH } from "@/lib/names";
+import type { ChartStyle, Prefs, Profile } from "@/lib/storage";
+import { Glyph, nakshatraName, signDegree } from "./extra/shared";
+
+/** 雙盤可以選的盤：只列分盤（D1 到 D150） */
+const VARGA_KINDS = CHART_KINDS.filter((k) => k !== "moon" && k !== "bhava");
+
+/** 雙盤：同一張命盤的兩張分盤，內盤與外盤各自選（預設內盤 D1、外盤 D9） */
+export function TwinPanel({
+  chart,
+  chartStyle,
+  prefs,
+  firstHouse,
+}: {
+  chart: ChartFacts;
+  chartStyle: ChartStyle;
+  prefs: Prefs;
+  firstHouse: number;
+}) {
+  const [inner, setInner] = useState<ChartKind>("d1");
+  const [outer, setOuter] = useState<ChartKind>("d9");
+  const term = prefs.termDisplay;
+  const model = buildChartModel(chart, inner, term, firstHouse, { scheme: prefs.karakaScheme, rahu: prefs.rahuKaraka, vargaMethods: prefs.vargaMethods });
+  const innerItems = model.items.map((item) => ({ ...item, sub: undefined, sup: undefined, selectable: false }));
+  const outerN = vargaOf(outer);
+  const rows = vargaRows(chart, outerN, prefs.vargaMethods);
+  const picker = (label: string, value: ChartKind, onChange: (kind: ChartKind) => void) => (
+    <label className="pill">
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value as ChartKind)}>
+        {VARGA_KINDS.map((k) => (
+          <option key={k} value={k}>
+            {chartKindLabel(k)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="stack">
+      <div className="row">
+        {picker("內盤：", inner, setInner)}
+        {picker("外盤：", outer, setOuter)}
+      </div>
+      <figure className="chart-box" style={{ marginBlock: 0 }}>
+        <ChartSvg
+          chartStyle={chartStyle}
+          refRashi={model.refRashi}
+          items={innerItems}
+          outerItems={buildVargaOuterItems(chart, outerN, term, undefined, prefs.vargaMethods)}
+          termDisplay={term}
+          title={`雙盤：內盤 ${chartKindLabel(inner)}，外圈 ${chartKindLabel(outer)}，第一宮為${RASHI_ZH[model.refRashi]}`}
+          centerLabel="雙盤"
+          elementTint={prefs.elementTint}
+        />
+      </figure>
+      <div className="table-wrap data-table">
+        <table>
+          <caption className="sr-only">外盤 {chartKindLabel(outer)} 各星的位置</caption>
+          <thead>
+            <tr>
+              <th scope="col">外盤 D{outerN}</th>
+              <th scope="col">黃道經度</th>
+              <th scope="col">速度</th>
+              <th scope="col">內盤宮位</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const g = row.id === "lagna" ? null : chart.grahas.find((x) => x.id === row.id)!;
+              return (
+                <tr key={row.id}>
+                  <th scope="row">{g ? <Glyph id={g.id} withName /> : <span className="glyph asc">{term === "abbr" ? "As" : "Asc"}</span>}</th>
+                  <td className="num">{signDegree(row.position.rashi, row.position.degree, term)}</td>
+                  <td>{g?.retrograde ? "逆" : "順"}</td>
+                  <td className="num">{houseFrom(model.refRashi, row.position.rashi)}宮</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        內盤與外盤是同一張命盤的兩張分盤。外圈的星放在內盤相同星座的外側，方便對照同一顆星在兩張盤裡落在哪裡。
+      </p>
+    </div>
+  );
+}
+
+export type DualMode = "gochara" | "solar" | "lunar";
+
+/** 面板的模式：三種雙圈盤，加上只畫行運那一刻的 Transit */
+export type MomentMode = DualMode | "transit";
+
+const MODE_NAME: Record<MomentMode, string> = { gochara: "行運", solar: "日返", lunar: "月返", transit: "行運" };
+
+type StepUnit = "hour" | "day" | "week" | "month" | "year";
+
+const STEP_LABEL: Record<StepUnit, string> = { hour: "1 小時", day: "1 天", week: "1 週", month: "1 個月", year: "1 年" };
+const DEFAULT_STEP: Record<MomentMode, StepUnit> = { gochara: "day", solar: "year", lunar: "month", transit: "day" };
+const FIXED_MS: Partial<Record<StepUnit, number>> = { hour: 3_600_000, day: 86_400_000, week: 7 * 86_400_000 };
+
+function shiftUtc(utc: number, unit: StepUnit, direction: 1 | -1): number {
+  const fixed = FIXED_MS[unit];
+  if (fixed) return utc + direction * fixed;
+  const d = new Date(utc);
+  if (unit === "month") d.setUTCMonth(d.getUTCMonth() + direction);
+  else d.setUTCFullYear(d.getUTCFullYear() + direction);
+  return d.getTime();
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** datetime-local 輸入框用的字串（出生地時區的當地時間） */
+function toInputValue(utc: number, tzId: string): string {
+  const t = utcToLocal(utc, tzId);
+  return `${String(t.year).padStart(4, "0")}-${pad(t.month)}-${pad(t.day)}T${pad(t.hour)}:${pad(t.minute)}`;
+}
+
+interface Result {
+  key: string;
+  moment?: MomentFacts;
+  error?: string;
+}
+
+export function DualPanel({
+  chart,
+  profile,
+  mode,
+  chartStyle,
+  prefs,
+  firstHouse,
+}: {
+  chart: ChartFacts;
+  profile: Profile;
+  mode: MomentMode;
+  chartStyle: ChartStyle;
+  prefs: Prefs;
+  /** 轉宮：以第幾宮當作第一宮 */
+  firstHouse: number;
+}) {
+  const [at, setAt] = useState(() => Date.now());
+  const [step, setStep] = useState<StepUnit>(DEFAULT_STEP[mode]);
+  const [result, setResult] = useState<Result | null>(null);
+
+  const tzId = profile.birth.tzId;
+  const { latitude, longitude } = profile.birth;
+  const { ayanamsa, node, positions, zodiac } = chart.meta;
+  const natalSun = chart.grahas.find((g) => g.id === "sun")!.longitude;
+  const natalMoon = chart.grahas.find((g) => g.id === "moon")!.longitude;
+  const key = `${mode}:${at}:${chart.meta.utc}:${ayanamsa}:${node}:${positions}:${zodiac}:${latitude}:${longitude}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    loadEphemeris()
+      .then((eph) => {
+        if (cancelled) return;
+        const settings = { ayanamsa, node, positions, zodiac };
+        const utc =
+          mode === "gochara" || mode === "transit" ? at : findReturn(mode === "solar" ? "sun" : "moon", mode === "solar" ? natalSun : natalMoon, at, settings, eph);
+        setResult({ key, moment: computeMoment(utc, latitude, longitude, settings, eph) });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setResult({ key, error: error instanceof Error ? error.message : String(error) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, mode, at, ayanamsa, node, positions, zodiac, latitude, longitude, natalSun, natalMoon]);
+
+  const term = prefs.termDisplay;
+  const name = MODE_NAME[mode];
+  const model = buildChartModel(chart, "d1", term, firstHouse, { scheme: prefs.karakaScheme, rahu: prefs.rahuKaraka });
+  // 內盤縮小了，只標名稱，不標度數與指標星
+  const innerItems = model.items.map((item) => ({ ...item, sub: undefined, sup: undefined, selectable: false }));
+  // 新的還沒算好時先留著上一次的結果，畫面才不會閃
+  const moment = result?.moment ?? null;
+  const stale = result?.key !== key;
+  const single = mode === "transit";
+  const karakaOptions = { scheme: prefs.karakaScheme, rahu: prefs.rahuKaraka };
+  const karakas = single && moment ? charaKarakas(moment.grahas as unknown as GrahaPosition[], karakaOptions) : null;
+  // Transit 的宮位從當時的上升起算；雙圈盤的「內盤宮位」從本命上升（沒有就用本命月亮）起算
+  const refRashi = single && moment ? moment.lagna.rashi : (chart.lagna?.rashi ?? chart.grahas.find((g) => g.id === "moon")!.rashi);
+  const singleRef = moment ? (moment.lagna.rashi + firstHouse - 1) % 12 : model.refRashi;
+  const singleItems = moment
+    ? buildMomentItems(moment, term, name, prefs.chartKarakas && karakas ? karakas : {}).map((item) => ({
+        ...item,
+        sub: prefs.chartDegrees ? item.sub : undefined,
+      }))
+    : [];
+  const offset = formatOffset(chart.meta.utcOffsetMinutes);
+
+  return (
+    <div className="stack">
+      {result?.error ? <p className="error-box">計算時發生錯誤：{result.error}</p> : null}
+      <figure className="chart-box" style={{ marginBlock: 0 }} aria-busy={stale}>
+        {single ? (
+          <ChartSvg
+            chartStyle={chartStyle}
+            refRashi={singleRef}
+            items={singleItems}
+            termDisplay={term}
+            title={`Transit 盤：「運」那一刻的上升與九曜，第一宮為${RASHI_ZH[singleRef]}`}
+            centerLabel="Transit"
+            detail={prefs.chartDegrees || prefs.chartKarakas}
+            elementTint={prefs.elementTint}
+          />
+        ) : (
+          <ChartSvg
+            chartStyle={chartStyle}
+            refRashi={model.refRashi}
+            items={innerItems}
+            outerItems={moment ? buildOuterItems(moment, term, name) : []}
+            termDisplay={term}
+            title={`${mode === "gochara" ? "Gochara" : name}雙圈盤：內盤是本命盤，外圈是${name}，第一宮為${RASHI_ZH[model.refRashi]}`}
+            centerLabel={name}
+            elementTint={prefs.elementTint}
+          />
+        )}
+      </figure>
+
+      <div className="time-adjust" role="group" aria-label={`${name}的時間與地點`}>
+        <div className="time-adjust-row dual-controls">
+          <button type="button" aria-label="往前" onClick={() => setAt((t) => shiftUtc(t, step, -1))}>
+            ‹
+          </button>
+          <label className="dual-time">
+            <span className="dual-tag">運</span>
+            <input
+              type="datetime-local"
+              aria-label="運的時間（出生地時區）"
+              value={toInputValue(at, tzId)}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setAt(zonedToUtc(parseLocalDateTime(e.target.value), tzId).utc);
+              }}
+            />
+          </label>
+          <select aria-label="每次移動的間隔" value={step} onChange={(e) => setStep(e.target.value as StepUnit)}>
+            {(Object.keys(STEP_LABEL) as StepUnit[]).map((unit) => (
+              <option key={unit} value={unit}>
+                {STEP_LABEL[unit]}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => setAt(Date.now())}>
+            現在
+          </button>
+          <button type="button" aria-label="往後" onClick={() => setAt((t) => shiftUtc(t, step, 1))}>
+            ›
+          </button>
+        </div>
+        <div className="time-adjust-row dual-place">
+          <span>地點：{profile.placeName || "出生地"}</span>
+          <span>{formatCoordinate(latitude, longitude)}</span>
+          <span>時區 {offset}</span>
+        </div>
+        {single ? null : (
+          <div className="time-adjust-row dual-place">
+            <span>
+              <span className="dual-tag">內盤</span> {profile.label}
+            </span>
+            <span>
+              <span className="dual-tag">外盤</span> {name}
+              {moment && mode !== "gochara" ? `　${name}時刻 ${formatDateTime(moment.utc, tzId)}` : ""}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {moment ? (
+        <div className="table-wrap data-table">
+          <table>
+            <caption className="sr-only">{single ? "行運各星的位置" : `外圈（${name}）各星的位置`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{single ? "行運" : "外盤"}</th>
+                <th scope="col">黃道經度</th>
+                <th scope="col">速度</th>
+                <th scope="col">{single ? "宮位" : "內盤宮位"}</th>
+                <th scope="col">星宿</th>
+                <th scope="col">pada</th>
+                {karakas ? <th scope="col">指標</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">
+                  <span className="glyph asc">{term === "abbr" ? "As" : "Asc"}</span>
+                </th>
+                <td className="num">{signDegree(moment.lagna.rashi, moment.lagna.degree, term)}</td>
+                <td>順</td>
+                <td className="num">{houseFrom(refRashi, moment.lagna.rashi)}宮</td>
+                <td>{nakshatraName(moment.lagna.nakshatra.index, term)}</td>
+                <td className="num">{moment.lagna.nakshatra.pada}</td>
+                {karakas ? <td /> : null}
+              </tr>
+              {moment.grahas.map((g) => (
+                <tr key={g.id}>
+                  <th scope="row">
+                    <Glyph id={g.id} withName />
+                  </th>
+                  <td className="num">{signDegree(g.rashi, g.degree, term)}</td>
+                  <td>{g.retrograde ? "逆" : "順"}</td>
+                  <td className="num">{houseFrom(refRashi, g.rashi)}宮</td>
+                  <td>{nakshatraName(g.nakshatra.index, term)}</td>
+                  <td className="num">{g.nakshatra.pada}</td>
+                  {karakas ? <td>{karakas[g.id] ?? ""}</td> : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted">計算中…</p>
+      )}
+      <p className="muted small">
+        {single
+          ? "Transit：「運」那個時刻天上的星，地點用出生地，宮位從當時的上升起算（和本命盤無關）。要看行運落在本命的第幾宮，請看 Gochara。"
+          : mode === "gochara"
+          ? "外圈是「運」那個時刻天上的星與當時出生地的上升，放在內盤相同星座的外側。"
+          : mode === "solar"
+            ? "日返：太陽回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（每年生日前後一次）。地點用出生地。"
+            : "月返：月亮回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（大約每 27 天一次）。地點用出生地。"}
+        {single ? "" : chart.lagna ? "內盤宮位從本命上升的星座起算。" : "出生時間不明，內盤宮位從本命月亮的星座起算。"}
+      </p>
+    </div>
+  );
+}

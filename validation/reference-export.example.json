@@ -1,0 +1,245 @@
+{
+  "format": "jyotish-reference-export",
+  "version": 1,
+  "system": "範例（由 jyotish-app 的計算核心產生，僅示範格式）",
+  "systemVersion": "0.1.0",
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "settings": {
+    "zodiac": "sidereal",
+    "ayanamsa": "Lahiri",
+    "node": "true",
+    "houseSystem": "whole-sign",
+    "ephemeris": "swisseph-moshier 2.10.03",
+    "dashaYearDays": 365.25
+  },
+  "charts": [
+    {
+      "id": "C001",
+      "input": {
+        "date": "1990-06-01",
+        "time": "06:10",
+        "latitude": 24.15,
+        "longitude": 120.666667,
+        "utcOffsetMinutes": 480
+      },
+      "utc": "1990-05-31T22:10:00.000Z",
+      "julianDayUt": 2448043.423611,
+      "ayanamsaDegrees": 23.723178,
+      "ascendant": 60.257535,
+      "planets": {
+        "sun": {
+          "longitude": 46.460975,
+          "retrograde": false,
+          "speed": 0.958495
+        },
+        "moon": {
+          "longitude": 143.232248,
+          "retrograde": false,
+          "speed": 12.487312
+        },
+        "mars": {
+          "longitude": 336.730902,
+          "retrograde": false,
+          "speed": 0.732399
+        },
+        "mercury": {
+          "longitude": 22.035723,
+          "retrograde": false,
+          "speed": 0.99781
+        },
+        "jupiter": {
+          "longitude": 79.073762,
+          "retrograde": false,
+          "speed": 0.206455
+        },
+        "venus": {
+          "longitude": 8.01191,
+          "retrograde": false,
+          "speed": 1.161583
+        },
+        "saturn": {
+          "longitude": 271.039436,
+          "retrograde": true,
+          "speed": -0.041356
+        },
+        "rahu": {
+          "longitude": 285.534317,
+          "retrograde": false,
+          "speed": -0.014383
+        },
+        "ketu": {
+          "longitude": 105.534317,
+          "retrograde": false,
+          "speed": -0.014383
+        }
+      },
+      "moon": {
+        "nakshatra": 11,
+        "pada": 3
+      },
+      "vimshottari": [
+        {
+          "lord": "venus",
+          "start": "1975-07-26T13:19:53.136Z",
+          "end": "1995-07-26T13:19:53.136Z"
+        },
+        {
+          "lord": "sun",
+          "start": "1995-07-26T13:19:53.136Z",
+          "end": "2001-07-26T01:19:53.136Z"
+        },
+        {
+          "lord": "moon",
+          "start": "2001-07-26T01:19:53.136Z",
+          "end": "2011-07-26T13:19:53.136Z"
+        },
+        {
+          "lord": "mars",
+          "start": "2011-07-26T13:19:53.136Z",
+          "end": "2018-07-26T07:19:53.136Z"
+        },
+        {
+          "lord": "rahu",
+          "start": "2018-07-26T07:19:53.136Z",
+          "end": "2036-07-25T19:19:53.136Z"
+        },
+        {
+          "lord": "jupiter",
+          "start": "2036-07-25T19:19:53.136Z",
+          "end": "2052-07-25T19:19:53.136Z"
+        },
+        {
+          "lord": "saturn",
+          "start": "2052-07-25T19:19:53.136Z",
+          "end": "2071-07-26T13:19:53.136Z"
+        },
+        {
+          "lord": "mercury",
+          "start": "2071-07-26T13:19:53.136Z",
+          "end": "2088-07-25T19:19:53.136Z"
+        },
+        {
+          "lord": "ketu",
+          "start": "2088-07-25T19:19:53.136Z",
+          "end": "2095-07-26T13:19:53.136Z"
+        }
+      ],
+      "name": "範例盤 C001",
+      "remarks": "上升接近星座交界"
+    },
+    {
+      "id": "C002",
+      "input": {
+        "date": "1946-07-15",
+        "time": "10:20",
+        "latitude": 25.033333,
+        "longitude": 121.566667,
+        "utcOffsetMinutes": 540
+      },
+      "utc": "1946-07-15T01:20:00.000Z",
+      "julianDayUt": 2432016.555556,
+      "ayanamsaDegrees": 23.11032,
+      "ascendant": 142.29588,
+      "planets": {
+        "sun": {
+          "longitude": 88.85163,
+          "retrograde": false,
+          "speed": 0.953465
+        },
+        "moon": {
+          "longitude": 276.40588,
+          "retrograde": false,
+          "speed": 12.380199
+        },
+        "mars": {
+          "longitude": 141.286075,
+          "retrograde": false,
+          "speed": 0.597615
+        },
+        "mercury": {
+          "longitude": 112.358344,
+          "retrograde": false,
+          "speed": 0.370348
+        },
+        "jupiter": {
+          "longitude": 175.674143,
+          "retrograde": false,
+          "speed": 0.085139
+        },
+        "venus": {
+          "longitude": 128.334586,
+          "retrograde": false,
+          "speed": 1.152624
+        },
+        "saturn": {
+          "longitude": 94.498868,
+          "retrograde": false,
+          "speed": 0.128884
+        },
+        "rahu": {
+          "longitude": 57.463261,
+          "retrograde": false,
+          "speed": -0.072063
+        },
+        "ketu": {
+          "longitude": 237.463261,
+          "retrograde": false,
+          "speed": -0.072063
+        }
+      },
+      "moon": {
+        "nakshatra": 21,
+        "pada": 3
+      },
+      "vimshottari": [
+        {
+          "lord": "sun",
+          "start": "1942-02-25T07:03:26.981Z",
+          "end": "1948-02-25T19:03:26.981Z"
+        },
+        {
+          "lord": "moon",
+          "start": "1948-02-25T19:03:26.981Z",
+          "end": "1958-02-25T07:03:26.981Z"
+        },
+        {
+          "lord": "mars",
+          "start": "1958-02-25T07:03:26.981Z",
+          "end": "1965-02-25T01:03:26.981Z"
+        },
+        {
+          "lord": "rahu",
+          "start": "1965-02-25T01:03:26.981Z",
+          "end": "1983-02-25T13:03:26.981Z"
+        },
+        {
+          "lord": "jupiter",
+          "start": "1983-02-25T13:03:26.981Z",
+          "end": "1999-02-25T13:03:26.981Z"
+        },
+        {
+          "lord": "saturn",
+          "start": "1999-02-25T13:03:26.981Z",
+          "end": "2018-02-25T07:03:26.981Z"
+        },
+        {
+          "lord": "mercury",
+          "start": "2018-02-25T07:03:26.981Z",
+          "end": "2035-02-25T13:03:26.981Z"
+        },
+        {
+          "lord": "ketu",
+          "start": "2035-02-25T13:03:26.981Z",
+          "end": "2042-02-25T07:03:26.981Z"
+        },
+        {
+          "lord": "venus",
+          "start": "2042-02-25T07:03:26.981Z",
+          "end": "2062-02-25T07:03:26.981Z"
+        }
+      ],
+      "name": "範例盤 C002",
+      "remarks": "戰後第一年"
+    }
+  ]
+}

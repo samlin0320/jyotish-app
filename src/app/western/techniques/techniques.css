@@ -1,0 +1,207 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 古典技法與特殊點頁面專用的樣式。所有類別都以 t- 開頭，不影響其他頁面。 */
+
+.w-root {
+  /* 尊貴命中與「現在」的底色，深淺兩套都寫在 light-dark() 裡，跟著全站的 data-theme 切換 */
+  --t-hit: light-dark(#e8f3ec, #26382e);
+  --t-hit-line: light-dark(#1b7548, #72d8a3);
+  --t-now: light-dark(#fdf0e3, #3a3026);
+  --t-now-line: light-dark(#b25800, #ffad5c);
+  --t-plus: light-dark(#1b7548, #72d8a3);
+  --t-minus: light-dark(#c02b1b, #ff7d6e);
+  --t-bar: light-dark(#efeaf0, #333336);
+}
+
+/* ---- 尊貴分數表 ---- */
+
+.t-dig-table th[scope="col"].num {
+  inline-size: 3.2rem;
+}
+
+.t-dig {
+  white-space: nowrap;
+}
+
+.t-dig b {
+  margin-inline-start: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-dig.t-self {
+  background: var(--t-hit);
+  box-shadow: inset 0 0 0 1px var(--t-hit-line);
+  border-radius: 0.25rem;
+}
+
+.t-self-inline {
+  color: var(--t-hit-line);
+  font-weight: 600;
+}
+
+.t-plus {
+  color: var(--t-plus);
+}
+
+.t-minus {
+  color: var(--t-minus);
+}
+
+.t-tag {
+  margin-inline-start: 0.35rem;
+  background: var(--t-now);
+  border-color: var(--t-now-line);
+  color: var(--t-now-line);
+}
+
+/* ---- 共用的小元素 ---- */
+
+.t-notes {
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.t-notes p {
+  margin: 0;
+  max-inline-size: 60rem;
+}
+
+.t-latin {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-formula {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.t-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+}
+
+.t-controls .field,
+.t-lot-form .field {
+  margin: 0;
+}
+
+.t-controls input[type="number"],
+.t-controls select {
+  inline-size: 9rem;
+}
+
+.t-controls .field:has(input[type="checkbox"]),
+.t-lot-form .field:has(input[type="checkbox"]) {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.t-controls p {
+  margin: 0;
+  padding-block-end: 0.4rem;
+}
+
+.t-lot-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+}
+
+.t-lot-form select {
+  inline-size: 7.5rem;
+}
+
+.t-details {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.t-details > summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.t-details[open] > summary {
+  margin-block-end: 0.6rem;
+  padding-block-end: 0.4rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.t-scroll {
+  max-block-size: 32rem;
+  overflow: auto;
+}
+
+/* ---- 法達的時間軸 ---- */
+
+.t-timeline {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+
+.t-timeline li {
+  min-inline-size: 0;
+  padding: 0.35rem 0.1rem;
+  text-align: center;
+  background: var(--t-bar);
+  border-inline-end: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.t-timeline li:last-child {
+  border-inline-end: 0;
+}
+
+.t-timeline li.t-now {
+  background: var(--t-now);
+  box-shadow: inset 0 0 0 2px var(--t-now-line);
+}
+
+.t-timeline-label {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* ---- 小限的三張卡 ---- */
+
+.t-levels {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.t-level {
+  margin: 0;
+}
+
+.t-level h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--muted, inherit);
+}
+
+.t-level p {
+  margin: 0 0 0.25rem;
+}
+
+.t-level-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.05rem;
+}

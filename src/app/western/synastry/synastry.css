@@ -1,0 +1,312 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 合盤頁面專用的樣式。沿用 western.css 的 --w-* 色票，只新增合盤自己要的東西。
+   所有類別都以 w-syn- 開頭，不影響本命盤與其他頁面。 */
+
+.w-syn {
+  /* 兩個人各一個顏色：內圈 A、外圈 B。深淺兩組色值都寫在 light-dark() 裡，跟著全站的 color-scheme 切換 */
+  --w-syn-a: light-dark(#1b4f8f, #8fc2ff);
+  --w-syn-b: light-dark(#9a3410, #ffab7d);
+  --w-syn-ring: light-dark(#f2f6fb, #2b2f35);
+}
+
+/* ---------- 兩人的資料列 ---------- */
+
+.w-syn-people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem 1.5rem;
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .w-syn-people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.w-syn-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+}
+
+.w-syn-swatch {
+  align-self: center;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+.w-syn-person.w-syn-a .w-syn-swatch {
+  background: var(--w-syn-a);
+}
+
+.w-syn-person.w-syn-b .w-syn-swatch {
+  background: var(--w-syn-b);
+}
+
+.w-syn-link {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+}
+
+/* ---------- 挑選命盤 ---------- */
+
+.w-syn-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+@media (min-width: 40rem) {
+  .w-syn-picker {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+}
+
+.w-syn-details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+}
+
+.w-syn-details > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.w-syn-details[open] > summary {
+  margin-block-end: 0.75rem;
+}
+
+/* ---------- 圓盤 ---------- */
+
+.w-syn-wheel {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  color: var(--text);
+  overflow: visible;
+}
+
+.w-syn-wheel.w-syn-single {
+  max-inline-size: 34rem;
+}
+
+.w-syn-wheel .w-syn-band {
+  fill: var(--w-band);
+}
+
+.w-syn-wheel .w-syn-outer-ring {
+  fill: var(--w-ring);
+}
+
+.w-syn-wheel .w-syn-house-ring {
+  fill: var(--w-syn-ring);
+}
+
+.w-syn-wheel .w-syn-disc {
+  fill: var(--w-disc);
+}
+
+.w-syn-wheel .w-syn-outline {
+  fill: none;
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.w-syn-wheel .w-syn-sign-line {
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.w-syn-wheel .w-syn-cusp {
+  stroke: var(--w-cusp);
+  stroke-width: 1;
+}
+
+.w-syn-wheel .w-syn-axis line {
+  stroke: var(--w-axis);
+  stroke-width: 1.8;
+}
+
+.w-syn-wheel .w-syn-house-num {
+  fill: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-syn-wheel .w-syn-aspect-line {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.w-syn-wheel .w-syn-aspects.has-selection .w-syn-aspect-line:not(.active) {
+  stroke-opacity: 0.1;
+}
+
+.w-syn-wheel .w-syn-aspects.has-selection .w-syn-aspect-line.active {
+  stroke-width: 2.2;
+  stroke-opacity: 1;
+}
+
+/* 兩個人用不同顏色，一眼看出哪一圈是誰 */
+.w-syn-wheel .w-syn-point.w-syn-a {
+  color: var(--w-syn-a);
+  cursor: pointer;
+}
+
+.w-syn-wheel .w-syn-point.w-syn-b {
+  color: var(--w-syn-b);
+  cursor: pointer;
+}
+
+.w-syn-wheel .w-syn-point.selected {
+  color: var(--accent);
+}
+
+.w-syn-wheel .w-syn-point:focus-visible {
+  outline: none;
+}
+
+.w-syn-wheel .w-syn-point:focus-visible .w-syn-hit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.w-syn-wheel .w-syn-point.selected .w-syn-hit {
+  fill: var(--accent-soft);
+}
+
+.w-syn-wheel .w-syn-hit {
+  fill: transparent;
+}
+
+.w-syn-wheel .w-syn-leader {
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+
+.w-syn-wheel .w-syn-dot {
+  fill: currentColor;
+}
+
+.w-syn-wheel .w-syn-angle-text {
+  fill: currentColor;
+  font-size: 13px;
+  font-weight: 700;
+  /* 軸線會穿過這兩個標籤，加一圈底色讓字清楚 */
+  stroke: var(--w-disc);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.w-syn-wheel .w-syn-retro {
+  fill: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.w-syn-wheel .w-syn-degree {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 相位方格 ---------- */
+
+/* 雙人相位是完整的方格（A 為列、B 為欄），欄數比本命盤的階梯表多，所以格子小一點 */
+.w-syn-grid th,
+.w-syn-grid td {
+  inline-size: 2.6rem;
+  min-inline-size: 2.6rem;
+  block-size: 2.6rem;
+}
+
+.w-syn-grid .w-syn-corner {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.6rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ---------- 統計與標記 ---------- */
+
+.w-syn-total {
+  margin: 0;
+}
+
+.w-syn-total strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-syn-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0;
+}
+
+.w-syn-counts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.w-syn-counts dt {
+  color: var(--muted);
+}
+
+.w-syn-counts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-syn-touch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .w-syn-touch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.w-syn-touch-grid h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.w-retro-tag,
+.w-syn-warn-tag {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.w-retro-tag {
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.w-syn-warn-tag {
+  margin-inline-start: 0.3rem;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}

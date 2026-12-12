@@ -1,0 +1,488 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 西洋占星頁面專用的樣式。所有類別都以 w- 開頭，不影響其他頁面。 */
+
+.w-root {
+  /* 圓盤的三層底色與線條。深淺兩組色值都寫在 light-dark() 裡，跟著全站的 color-scheme 切換 */
+  --w-band: light-dark(#f4eff3, #353538);
+  --w-ring: light-dark(#fbf8fa, #2f2f32);
+  --w-disc: light-dark(#ffffff, #232325);
+  --w-line: light-dark(#c4bcc6, #56565d);
+  --w-cusp: light-dark(#ddd7de, #46464c);
+  --w-axis: light-dark(#23212a, #f2f2f4);
+
+  /* 四元素：火、土、風、水 */
+  --w-fire: light-dark(#bf3219, #ff8f76);
+  --w-earth: light-dark(#876200, #e8c662);
+  --w-air: light-dark(#1b7548, #72d8a3);
+  --w-water: light-dark(#1d5cab, #84b8ff);
+
+  /* 相位 */
+  --w-conjunction: light-dark(#b25800, #ffad5c);
+  --w-opposition: light-dark(#7438b3, #c9a0ff);
+  --w-trine: light-dark(#1b7548, #72d8a3);
+  --w-square: light-dark(#c02b1b, #ff7d6e);
+  --w-sextile: light-dark(#1d5cab, #84b8ff);
+}
+
+/* 本命盤頁面比其他頁面寬，圓盤與表格才能並排 */
+main:has(.w-wide) {
+  max-inline-size: 78rem;
+}
+
+.w-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* 左欄要放得下相位表（14 欄，格子約 2.95rem，寬度由字撐開），所以兩欄要等版面夠寬才排得開。
+   字型不同時格子可能更寬，那時由 .table-wrap 橫向捲動 */
+@media (min-width: 70rem) {
+  .w-layout {
+    grid-template-columns: minmax(0, 43rem) minmax(0, 1fr);
+  }
+}
+
+.w-kind-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding-block-end: 0.4rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.w-kind-line strong {
+  color: var(--accent);
+  border-block-end: 3px solid var(--accent);
+  padding-block-end: 0.3rem;
+  margin-block-end: calc(-0.4rem - 1px);
+}
+
+.w-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.w-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.w-chip {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+.w-day {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 1rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.w-day div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.w-day dt {
+  color: var(--muted);
+}
+
+.w-day dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 符號 ---------- */
+
+.w-glyph {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+.w-angle-label {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.w-fire {
+  color: var(--w-fire);
+}
+
+.w-earth {
+  color: var(--w-earth);
+}
+
+.w-air {
+  color: var(--w-air);
+}
+
+.w-water {
+  color: var(--w-water);
+}
+
+.w-aspect-conjunction {
+  color: var(--w-conjunction);
+}
+
+.w-aspect-opposition {
+  color: var(--w-opposition);
+}
+
+.w-aspect-trine {
+  color: var(--w-trine);
+}
+
+.w-aspect-square {
+  color: var(--w-square);
+}
+
+.w-aspect-sextile {
+  color: var(--w-sextile);
+}
+
+/* ---------- 圓盤 ---------- */
+
+.w-wheel-box {
+  margin: 0;
+}
+
+.w-wheel-box figcaption {
+  text-align: center;
+  margin-block-start: 0.25rem;
+}
+
+.w-wheel {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  color: var(--text);
+  overflow: visible;
+}
+
+.w-wheel .w-band {
+  fill: var(--w-band);
+}
+
+.w-wheel .w-ring {
+  fill: var(--w-ring);
+}
+
+.w-wheel .w-disc {
+  fill: var(--w-disc);
+}
+
+.w-wheel .w-outline {
+  fill: none;
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.w-wheel .w-sign-line {
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.w-wheel .w-cusp {
+  stroke: var(--w-cusp);
+  stroke-width: 1;
+}
+
+.w-wheel .w-axis line {
+  stroke: var(--w-axis);
+  stroke-width: 1.8;
+}
+
+.w-wheel .w-ruler {
+  color: var(--muted);
+}
+
+.w-wheel .w-house-num {
+  fill: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-wheel .w-aspect-line {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.w-wheel .w-aspects.has-selection .w-aspect-line:not(.active) {
+  stroke-opacity: 0.12;
+}
+
+.w-wheel .w-aspects.has-selection .w-aspect-line.active {
+  stroke-width: 2.2;
+  stroke-opacity: 1;
+}
+
+.w-wheel .w-point {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.w-wheel .w-point.w-kind-angle {
+  color: var(--accent);
+}
+
+.w-wheel .w-point.w-kind-node,
+.w-wheel .w-point.w-kind-point {
+  color: var(--muted);
+}
+
+.w-wheel .w-point.selected {
+  color: var(--accent);
+}
+
+.w-wheel .w-point:focus-visible {
+  outline: none;
+}
+
+.w-wheel .w-point:focus-visible .w-hit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.w-wheel .w-point.selected .w-hit {
+  fill: var(--accent-soft);
+}
+
+.w-wheel .w-hit {
+  fill: transparent;
+}
+
+.w-wheel .w-leader {
+  stroke: var(--w-line);
+  stroke-width: 1;
+}
+
+.w-wheel .w-dot {
+  fill: currentColor;
+}
+
+.w-wheel .w-angle-text {
+  fill: currentColor;
+  font-size: 14px;
+  font-weight: 700;
+  /* 軸線會穿過這兩個標籤，加一圈底色讓字清楚 */
+  stroke: var(--w-disc);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.w-wheel .w-retro {
+  fill: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.w-wheel .w-degree {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.w-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.w-legend .w-legend-line {
+  inline-size: 1.4rem;
+  border-block-start: 2px solid currentColor;
+}
+
+/* ---------- 表格 ---------- */
+
+.w-table td.num,
+.w-table th.num,
+.w-table .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.w-table tr.selected > * {
+  background: var(--accent-soft);
+}
+
+.w-table th[scope="row"] {
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.w-name,
+.w-position {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text);
+}
+
+.w-name.w-aspect-conjunction .w-glyph,
+.w-name.w-aspect-opposition .w-glyph,
+.w-name.w-aspect-trine .w-glyph,
+.w-name.w-aspect-square .w-glyph,
+.w-name.w-aspect-sextile .w-glyph {
+  color: inherit;
+}
+
+.w-name-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
+}
+
+.w-row-button,
+.w-chip-button,
+.w-grid-head {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.w-row-button:hover .w-name > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.w-chip-button {
+  min-inline-size: 1.75rem;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.w-chip-button:hover {
+  background: var(--surface-2);
+}
+
+/* ---------- 相位表（階梯狀） ---------- */
+
+.w-aspect-grid {
+  inline-size: auto;
+  margin-inline: auto;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+
+.w-aspect-grid th,
+.w-aspect-grid td {
+  inline-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0.1rem;
+  border: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.15;
+}
+
+.w-aspect-grid th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.w-aspect-grid th.selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.w-aspect-grid td {
+  background: var(--surface);
+}
+
+.w-aspect-grid td.dim {
+  opacity: 0.3;
+}
+
+.w-aspect-grid td .w-glyph {
+  display: block;
+  margin-inline: auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.w-grid-orb {
+  display: block;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.w-grid-head {
+  inline-size: 100%;
+  block-size: 100%;
+  justify-content: center;
+}
+
+/* ---------- 資訊卡與設定 ---------- */
+
+.w-point-card h2 .w-name {
+  gap: 0.4rem;
+}
+
+.w-aspect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.w-aspect-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+
+.w-orb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+.w-orb-field {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 400;
+}

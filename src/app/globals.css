@@ -1,0 +1,1328 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+:root {
+  /* 外觀預設深色；設定頁可以改成淺色或跟隨裝置（ThemeSync 會把選擇寫到 <html data-theme>） */
+  color-scheme: dark;
+
+  --bg: light-dark(#ffffff, #2a2a2b);
+  --surface: light-dark(#ffffff, #2a2a2b);
+  --surface-2: light-dark(#fbf1f5, #353538);
+  --text: light-dark(#23212a, #f2f2f4);
+  --muted: light-dark(#625d6b, #a9a9ae);
+  --line: light-dark(#ebe5ea, #48484d);
+  --accent: light-dark(#d6336c, #ff5c8a);
+  --accent-text: light-dark(#ffffff, #1b0a10);
+  --accent-soft: light-dark(#fdeef3, #4a2c36);
+  --transit: light-dark(#1f5f8b, #86c5ee);
+  --warn-bg: light-dark(#fff4d6, #3a3216);
+  --warn-line: light-dark(#d9b24a, #8a7426);
+  --danger: light-dark(#a3262a, #ff8f8f);
+  --ok: light-dark(#226b3c, #7fd69b);
+
+  --radius: 10px;
+  --gap: 1rem;
+  --content: 46rem;
+
+  accent-color: var(--accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  margin: 0 0 0.5rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 版面 ---------- */
+
+.site-header {
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.site-header nav {
+  max-inline-size: var(--content);
+  margin-inline: auto;
+  padding: 0.6rem var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.site-header .brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+
+.site-header a:not(.brand) {
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: 0.25rem;
+}
+
+.site-header a:not(.brand):hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+main {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: var(--content);
+  margin-inline: auto;
+  padding: 1.25rem var(--gap) 2.5rem;
+}
+
+.site-footer {
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.site-footer div {
+  max-inline-size: var(--content);
+  margin-inline: auto;
+  padding: 0.9rem var(--gap);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+/* ---------- 元件 ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.stack > * + * {
+  margin-block-start: var(--gap);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--surface-2);
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.button.primary:hover {
+  filter: brightness(1.08);
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button.compact {
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.notice {
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+  font-size: 0.925rem;
+}
+
+.notice ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+
+.error-box {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+  color: var(--danger);
+}
+
+/* ---------- 表單 ---------- */
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.field label,
+.field legend {
+  font-weight: 600;
+}
+
+.field .hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.field .error-msg {
+  display: none;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+input[type="text"],
+input[type="date"],
+input[type="time"],
+input[type="number"],
+input[type="search"],
+select {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+input:user-invalid {
+  border-color: var(--danger);
+}
+
+input:user-invalid ~ .error-msg {
+  display: block;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+.choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+  min-block-size: 2.25rem;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--gap);
+}
+
+.place-results {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.place-results button {
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.place-results li:last-child button {
+  border-block-end: 0;
+}
+
+.place-results button:hover,
+.place-results button[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+
+/* ---------- 表格 ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: start;
+  padding: 0.45rem 0.5rem;
+  border-block-end: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+td.wrap {
+  white-space: normal;
+  min-inline-size: 14rem;
+}
+
+td.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-inline-start: 0.25rem;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* ---------- 分頁 ---------- */
+
+.tablist {
+  display: flex;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.tablist [role="tab"] {
+  position: relative;
+  flex: none;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tablist [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+}
+
+.tablist [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent);
+}
+
+.tabpanel-body {
+  padding-block-start: var(--gap);
+}
+
+/* 小型的分段選擇（盤別、盤式） */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segmented button {
+  flex: 1 1 auto;
+  min-block-size: 2.5rem;
+  padding: 0.3rem 0.85rem;
+  border: 0;
+  border-inline-end: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button:last-child {
+  border-inline-end: 0;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+/* ---------- 盤面 ---------- */
+
+.chart-box {
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+
+.chart-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--text);
+}
+
+.chart-svg .frame {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.chart-svg .grid {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.chart-svg .region {
+  fill: transparent;
+}
+
+.chart-svg .region.aspected {
+  fill: var(--accent-soft);
+}
+
+.chart-svg .region.selected {
+  fill: var(--surface-2);
+}
+
+.chart-svg .sign-num {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.chart-svg .lagna-mark {
+  fill: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.chart-svg .graha {
+  fill: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chart-svg .graha.transit {
+  fill: var(--transit);
+  font-style: italic;
+}
+
+.chart-svg .graha.selected {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.chart-svg .graha:focus-visible {
+  outline: 1.5px solid var(--accent);
+}
+
+.chart-svg .center-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--gap);
+}
+
+.style-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--gap);
+}
+
+.style-option {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.style-option:hover {
+  border-color: var(--accent);
+}
+
+/* ---------- Dasha ---------- */
+
+.dasha-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dasha-list .dasha-list {
+  margin-inline-start: 1.1rem;
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 0.6rem;
+}
+
+.dasha-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.35rem 0.25rem;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+
+button.dasha-row {
+  cursor: pointer;
+}
+
+.dasha-row .dates {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dasha-row.current {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.progress {
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
+}
+
+/* ---------- Yoga ---------- */
+
+.yoga-item {
+  border-block-end: 1px solid var(--line);
+  padding-block: 0.6rem;
+}
+
+.yoga-item summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.yoga-item ul {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.2rem;
+}
+
+/* ---------- 對話框 ---------- */
+
+dialog {
+  inline-size: min(32rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+dialog h1 {
+  font-size: 1.2rem;
+}
+
+/* 兩條規則都需要：否則在對話框或背景上捲動時，後面的頁面會跟著捲 */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+}
+
+dl.facts dt {
+  color: var(--muted);
+}
+
+dl.facts dd {
+  margin: 0;
+}
+
+textarea.summary {
+  inline-size: 100%;
+  min-block-size: 14rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 0.875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .segmented button {
+    transition: background-color 120ms ease;
+  }
+}
+
+/* ---------- 命盤頁：盤種分頁、工具列、彩色符號、資料表 ---------- */
+
+:root {
+  --chart-line: light-dark(#8f8c94, #8e8e93);
+  --g-warm: light-dark(#e8476a, #ee5a78);
+  --g-cool: light-dark(#4c6ef5, #6b8cf0);
+  --g-green: light-dark(#2f9e6e, #45c08c);
+  --g-amber: light-dark(#e67700, #f2b93b);
+  --el-fire: light-dark(#f25c5c, #ff6b6b);
+  --el-earth: light-dark(#d9a400, #e6b800);
+  --el-air: light-dark(#2fa866, #4fd08a);
+  --el-water: light-dark(#3b82f6, #5b9dff);
+  --symbol-font: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "Apple Symbols", "DejaVu Sans", sans-serif;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.chart-head h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill select {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+}
+
+select.pill,
+.pill select {
+  min-block-size: 2rem;
+}
+
+select.pill {
+  flex: none;
+  inline-size: auto;
+  font-weight: 400;
+}
+
+.pill select {
+  inline-size: auto;
+  padding: 0;
+}
+
+.chart-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.chart-tabs button {
+  position: relative;
+  flex: none;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chart-tabs button.pending {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.chart-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.chart-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.4rem 0;
+  border-block-end: 3px solid var(--accent);
+  border-radius: 2px;
+}
+
+.chart-area {
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  inline-size: 100%;
+}
+
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart-area .chart-box {
+  max-inline-size: none;
+}
+
+.ayanamsa-line {
+  margin: 0;
+}
+
+.chart-svg .frame,
+.chart-svg .grid {
+  stroke: var(--chart-line);
+  stroke-width: 0.7;
+}
+
+.chart-svg .sign-num {
+  font-size: 10.5px;
+}
+
+.chart-svg .graha.glyph {
+  font-family: var(--symbol-font);
+  font-size: 15px;
+}
+
+.chart-svg .lagna-mark,
+.glyph.asc {
+  fill: var(--g-warm);
+  color: var(--g-warm);
+}
+
+.chart-svg .g-sun,
+.chart-svg .g-mars,
+.chart-svg .g-jupiter,
+.glyph.g-sun,
+.glyph.g-mars,
+.glyph.g-jupiter {
+  fill: var(--g-warm);
+  color: var(--g-warm);
+}
+
+.chart-svg .g-moon,
+.chart-svg .g-rahu,
+.chart-svg .g-ketu,
+.glyph.g-moon,
+.glyph.g-rahu,
+.glyph.g-ketu {
+  fill: var(--g-cool);
+  color: var(--g-cool);
+}
+
+.chart-svg .g-mercury,
+.glyph.g-mercury {
+  fill: var(--g-green);
+  color: var(--g-green);
+}
+
+.chart-svg .g-venus,
+.chart-svg .g-saturn,
+.glyph.g-venus,
+.glyph.g-saturn {
+  fill: var(--g-amber);
+  color: var(--g-amber);
+}
+
+.chart-svg .graha.glyph.transit {
+  font-style: normal;
+}
+
+.chart-svg .graha.selected {
+  font-weight: 800;
+}
+
+.chart-svg .retro-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+}
+
+.glyph {
+  display: inline-block;
+  margin-inline-end: 0.2rem;
+  font-family: system-ui, -apple-system, "Segoe UI", var(--symbol-font);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.glyph.symbol {
+  font-family: var(--symbol-font);
+  font-size: 1.05em;
+  font-weight: 400;
+}
+
+.glyph.asc {
+  font-family: inherit;
+  font-size: 0.7em;
+  font-weight: 700;
+}
+
+/* 資料分頁：一整列圓角底色 */
+.chart-page .tablist {
+  gap: 0.15rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  scrollbar-width: thin;
+}
+
+.chart-page .tablist [role="tab"] {
+  min-block-size: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.92rem;
+}
+
+.chart-page .tablist [role="tab"][aria-selected="true"] {
+  font-weight: 700;
+}
+
+.chart-page .tablist [role="tab"][aria-selected="true"]::after {
+  display: none;
+}
+
+.data-table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.data-table table {
+  font-size: 0.9rem;
+}
+
+.data-table th,
+.data-table td {
+  text-align: center;
+  border-inline-end: 1px solid var(--line);
+}
+
+.data-table tr > :last-child {
+  border-inline-end: 0;
+}
+
+.data-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.data-table thead th {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.data-table tbody th {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.link-button.plain {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link-button.plain[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+
+/* ---------- 命盤頁：三欄版面、輔助盤、時間微調、元素底色 ---------- */
+
+main:has(.chart-page) {
+  max-inline-size: 74rem;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.58fr) minmax(0, 1.02fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.dual-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dual-time {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+}
+
+.dual-time input {
+  inline-size: auto;
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dual-tag {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.dual-place {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chart-svg .graha.outer,
+.chart-svg .lagna-mark.outer {
+  font-size: 12.5px;
+}
+
+.mark-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.chart-grid.no-aux {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr);
+}
+
+.chart-main .chart-box {
+  max-inline-size: none;
+}
+
+.chart-aux {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.aux-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  justify-items: start;
+  min-inline-size: 0;
+}
+
+.aux-chart .chart-svg {
+  justify-self: stretch;
+}
+
+/* 盤種選單的名稱可能比小盤還寬（例如 D9 Navamsa），窄螢幕上不能把頁面撐寬 */
+.aux-chart select {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+.pill.ghost {
+  border-color: transparent;
+  background: none;
+  padding-inline: 0.2rem;
+  font-weight: 700;
+}
+
+@media (max-width: 75rem) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .chart-data {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48rem) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart-aux {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.time-adjust {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.time-adjust-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.time-adjust-row + .time-adjust-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.time-adjust-now {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-adjust button,
+.time-adjust select {
+  flex: none;
+  inline-size: auto;
+  min-block-size: 2rem;
+  padding: 0.15rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.time-adjust button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.time-adjust button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.time-adjust [role="status"] {
+  margin-inline-start: auto;
+}
+
+/* 盤面上的星：名稱依行星上色；詳細盤面用大字，右邊上下兩行小字（指標星、度數） */
+.chart-svg .graha,
+.chart-svg .lagna-mark {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.chart-svg .graha.glyph {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.chart-svg .graha.big,
+.chart-svg .lagna-mark.big {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chart-svg .graha.glyph.big {
+  font-size: 15px;
+}
+
+.chart-svg .detail-text {
+  fill: var(--muted);
+  font-size: 5.6px;
+}
+
+.chart-svg .graha.transit {
+  font-style: normal;
+}
+
+.chart-svg .region.el-fire {
+  fill: color-mix(in srgb, var(--el-fire) 13%, transparent);
+}
+
+.chart-svg .region.el-earth {
+  fill: color-mix(in srgb, var(--el-earth) 13%, transparent);
+}
+
+.chart-svg .region.el-air {
+  fill: color-mix(in srgb, var(--el-air) 13%, transparent);
+}
+
+.chart-svg .region.el-water {
+  fill: color-mix(in srgb, var(--el-water) 13%, transparent);
+}
+
+.chart-svg .region.aspected {
+  fill: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.chart-svg .region.selected {
+  fill: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.data-table .glyph {
+  margin-inline-end: 0;
+}
+
+.data-table .glyph.asc {
+  font-size: 1em;
+  font-weight: 600;
+}
+
+/* 右欄比較窄：分頁列與表格用小一號的字 */
+.chart-data .tablist [role="tab"] {
+  min-block-size: 2rem;
+  padding: 0.25rem 0.32rem;
+  font-size: 0.78rem;
+}
+
+.chart-data .data-table table {
+  font-size: 0.78rem;
+}
+
+.chart-data .data-table th,
+.chart-data .data-table td {
+  padding: 0.4rem 0.14rem;
+  white-space: nowrap;
+}
+
+.chart-data,
+.chart-main {
+  min-inline-size: 0;
+}
+
+.chart-page .chart-tabs button {
+  min-block-size: 2.25rem;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* 盤面：宮位數字旁的星座符號、特殊點標記 */
+.chart-svg .sign-mini {
+  font-size: 0.82em;
+  fill: var(--muted);
+}
+.chart-svg .graha.point-mark {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* 設定頁：可收合的演算法群組 */
+.settings-group {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+.settings-group > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.settings-group[open] > summary {
+  margin-block-end: 0.8rem;
+}
+
+/* 大運分頁 */
+.dasha-controls {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tara {
+  display: inline-block;
+  margin-inline-start: 0.3rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.dasha-table tr.current td {
+  color: var(--accent);
+  font-weight: 700;
+}
+.dasha-row {
+  flex-wrap: wrap;
+}
+.dasha-row .dasha-lord {
+  white-space: nowrap;
+}

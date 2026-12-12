@@ -1,0 +1,40 @@
+{
+  "name": "jyotish-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/next.mjs dev",
+    "build": "node scripts/next.mjs build",
+    "start": "node scripts/next.mjs start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "node scripts/next.mjs typegen && tsc --noEmit",
+    "validate:export": "node scripts/validation.mjs export",
+    "validate:import": "node scripts/validation.mjs import",
+    "validate:compare": "node scripts/validation.mjs compare",
+    "validate:reference": "node scripts/validation.mjs reference",
+    "copy-wasm": "node scripts/copy-wasm.mjs",
+    "postinstall": "node scripts/copy-wasm.mjs"
+  },
+  "dependencies": {
+    "@swisseph/browser": "^1.6.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tz-lookup": "^6.1.25"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "license": "AGPL-3.0-only",
+  "description": "繁體中文的印度占星（Jyotish）排盤工具",
+  "engines": {
+    "node": ">=22"
+  }
+}

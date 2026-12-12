@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 「大運」分頁：可以選體系、起點與顯示樣式。
+// 表格樣式列出主運與次運；樹狀樣式可以逐層點開。
+"use client";
+
+import { useMemo, useState } from "react";
+import { DAY_MS } from "@/core/constants";
+import { DASHA_START_POINTS, DASHA_SYSTEMS, computeDasha, dashaSystemInfo, type DashaResult } from "@/core/dashaSystems";
+import type { ChartFacts, GrahaId } from "@/core/types";
+import {
+  DASHA_LEVEL_NAME,
+  DASHA_START_LABEL,
+  DASHA_TREE_DEPTH,
+  dashaChildrenOf,
+  dashaLordName,
+  taraOf,
+  validDashaStart,
+  validDashaSystem,
+  type AnyDashaPeriod,
+} from "@/lib/dashaView";
+import { formatDate, formatDateTime, formatSpan } from "@/lib/format";
+import { DEFAULT_PREFS, setPrefs, usePrefs } from "@/lib/storage";
+
+interface Shared {
+  chart: ChartFacts;
+  result: DashaResult;
+  now: number;
+  tzId: string;
+  showTara: boolean;
+}
+
+function Lord({ shared, period }: { shared: Shared; period: AnyDashaPeriod }) {
+  const { chart, result, showTara } = shared;
+  const tara = showTara && result.lordKind === "graha" ? taraOf(chart, period.lord as GrahaId) : null;
+  return (
+    <>
+      {dashaLordName(result, period)}
+      {tara ? (
+        <span className="tara" title={tara.name}>
+          {tara.zh}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+const isCurrent = (p: AnyDashaPeriod, now: number) => now >= p.start && now < p.end;
+
+function DashaTable({ shared }: { shared: Shared }) {
+  const { chart, result, now, tzId } = shared;
+  const birthUtc = chart.meta.utc;
+  const rows = result.periods
+    .filter((maha) => maha.end > birthUtc)
+    .flatMap((maha) =>
+      dashaChildrenOf(result, maha)
+        .filter((antar) => antar.end > birthUtc)
+        .map((antar) => ({ maha, antar })),
+    );
+  return (
+    <div className="table-wrap data-table dasha-table">
+      <table>
+        <caption className="sr-only">主運與次運的起訖日期</caption>
+        <thead>
+          <tr>
+            <th scope="col">主運</th>
+            <th scope="col">次運</th>
+            <th scope="col">開始</th>
+            <th scope="col">結束</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ maha, antar }) => {
+            const current = isCurrent(antar, now);
+            return (
+              <tr key={`${maha.start}:${antar.start}`} className={current ? "current" : undefined} aria-current={current ? "true" : undefined}>
+                <td>
+                  <Lord shared={shared} period={maha} />
+                </td>
+                <td>
+                  <Lord shared={shared} period={antar} />
+                </td>
+                <td className="num">{antar.start < birthUtc ? "出生" : formatDate(antar.start, tzId)}</td>
+                <td className="num">{formatDate(antar.end, tzId)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DashaTree({ shared, periods }: { shared: Shared; periods: AnyDashaPeriod[] }) {
+  const { chart, result, now, tzId } = shared;
+  const birthUtc = chart.meta.utc;
+  const yearMs = result.yearDays * DAY_MS;
+  const [open, setOpen] = useState<number | null>(() => periods.find((p) => isCurrent(p, now))?.start ?? null);
+  const age = (t: number) => (Math.max(0, t - birthUtc) / yearMs).toFixed(1);
+  // 不到三天的期間連時間一起寫，否則起訖看起來是同一天
+  const stamp = (p: AnyDashaPeriod, t: number) => (p.end - p.start < 3 * DAY_MS ? formatDateTime(t, tzId) : formatDate(t, tzId));
+  return (
+    <ul className="dasha-list">
+      {periods
+        .filter((p) => p.end > birthUtc)
+        .map((p) => {
+          const current = isCurrent(p, now);
+          const expandable = p.level < DASHA_TREE_DEPTH;
+          const expanded = expandable && open === p.start;
+          const body = (
+            <>
+              <span className="tag" title={DASHA_LEVEL_NAME[p.level - 1]}>
+                L{p.level}
+              </span>
+              <span className="dasha-lord">
+                <Lord shared={shared} period={p} />
+                {current ? <span className="tag">現在</span> : null}
+              </span>
+              <span className="dates">
+                {p.start < birthUtc ? "出生" : stamp(p, p.start)} – {stamp(p, p.end)}
+                {p.level === 1 ? `（${age(p.start)}–${age(p.end)} 歲）` : ""}
+              </span>
+            </>
+          );
+          return (
+            <li key={p.start}>
+              {expandable ? (
+                <button
+                  type="button"
+                  className={`dasha-row${current ? " current" : ""}`}
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : p.start)}
+                >
+                  <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+                  {body}
+                </button>
+              ) : (
+                <div className={`dasha-row${current ? " current" : ""}`}>{body}</div>
+              )}
+              {expanded ? <DashaTree shared={shared} periods={dashaChildrenOf(result, p)} /> : null}
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
+
+export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: number; tzId: string }) {
+  const prefs = usePrefs() ?? DEFAULT_PREFS;
+  const system = validDashaSystem(prefs.dashaSystem);
+  const start = validDashaStart(prefs.dashaStart);
+  const info = dashaSystemInfo(system);
+  const result = useMemo(() => computeDasha(chart, system, start, chart.meta.dashaYearDays, 2), [chart, system, start]);
+
+  const controls = (
+    <div className="row dasha-controls">
+      <label className="pill">
+        體系：
+        <select value={system} onChange={(e) => setPrefs({ dashaSystem: e.target.value })}>
+          {DASHA_SYSTEMS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="pill">
+        起點：
+        <select value={start} disabled={!info.usesStartPoint} onChange={(e) => setPrefs({ dashaStart: e.target.value })}>
+          {DASHA_START_POINTS.map((id) => (
+            <option key={id} value={id}>
+              {DASHA_START_LABEL[id]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="pill">
+        樣式：
+        <select value={prefs.dashaStyle} onChange={(e) => setPrefs({ dashaStyle: e.target.value as "table" | "tree" })}>
+          <option value="table">二層表</option>
+          <option value="tree">樹狀</option>
+        </select>
+      </label>
+    </div>
+  );
+
+  if (!result) {
+    return (
+      <div className="stack">
+        {controls}
+        <p className="notice">出生時間不明，沒有上升點，無法從上升起算。請把起點改成月亮或其他星。</p>
+      </div>
+    );
+  }
+
+  const shared: Shared = { chart, result, now, tzId, showTara: prefs.dashaTara };
+  // 現在走到哪一段：往下找三層
+  const path: AnyDashaPeriod[] = [];
+  let nodes: AnyDashaPeriod[] = result.periods;
+  for (let level = 1; level <= 3 && nodes.length > 0; level++) {
+    const hit = nodes.find((p) => isCurrent(p, now));
+    if (!hit) break;
+    path.push(hit);
+    nodes = dashaChildrenOf(result, hit);
+  }
+  const maha = path[0];
+  const first = result.periods[0];
+  const last = result.periods[result.periods.length - 1];
+  const cycleYears = Math.round((last.end - first.start) / (result.yearDays * DAY_MS));
+
+  return (
+    <div className="stack">
+      {controls}
+      {maha ? (
+        <section className="card stack" aria-labelledby="dasha-now-title">
+          <h2 id="dasha-now-title">現在走到哪裡</h2>
+          <dl className="facts">
+            {path.map((p) => (
+              <div key={p.level} style={{ display: "contents" }}>
+                <dt>{DASHA_LEVEL_NAME[p.level - 1]}</dt>
+                <dd>
+                  <Lord shared={shared} period={p} />
+                  <span className="muted small">
+                    到 {formatDate(p.end, tzId)}（還有 {formatSpan(p.end - now)}）
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div
+            className="progress"
+            role="progressbar"
+            aria-label={`${dashaLordName(result, maha)} Mahadasha 的進度`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(((now - maha.start) / (maha.end - maha.start)) * 100)}
+          >
+            <span style={{ inlineSize: `${((now - maha.start) / (maha.end - maha.start)) * 100}%` }} />
+          </div>
+        </section>
+      ) : (
+        <p className="notice">今天不在這張盤這一輪 {info.name} Dasha 的範圍內。</p>
+      )}
+      <section aria-labelledby="dasha-all-title" className="stack">
+        <h2 id="dasha-all-title">{info.name} Dasha 全表</h2>
+        <p className="muted small">
+          這一輪共約 {cycleYears} 年，從{DASHA_START_LABEL[start]}所在的星宿起算。日期以出生地的時區顯示，一年以{" "}
+          {result.yearDays} 天計（可在設定頁更改）。
+          {prefs.dashaStyle === "tree" ? `點一段可以展開下一層，最多到第 ${DASHA_TREE_DEPTH} 層。` : ""}
+        </p>
+        {prefs.dashaStyle === "tree" ? <DashaTree shared={shared} periods={result.periods} /> : <DashaTable shared={shared} />}
+        <p className="muted small">
+          各主運的長度：
+          {result.periods.map((p) => `${dashaLordName(result, p)} ${formatYears((p.end - p.start) / (result.yearDays * DAY_MS))} 年`).join("、")}。
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function formatYears(years: number): string {
+  const rounded = Math.round(years * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}

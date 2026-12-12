@@ -1,0 +1,24 @@
+Jyotish 排盤
+本專案以 GNU Affero General Public License v3.0（AGPL-3.0-only）授權，全文見 LICENSE。
+
+本專案包含或依賴下列第三方元件：
+
+Swiss Ephemeris
+  著作權屬於 Astrodienst AG, Switzerland。
+  以 GNU Affero General Public License v3.0 授權（另有商業授權，本專案未採用）。
+  https://www.astro.com/swisseph/
+
+@swisseph/browser 1.6.0
+  Swiss Ephemeris 的 WebAssembly 版本。public/swisseph.wasm 由這個套件的
+  dist/swisseph.wasm 原樣複製而來（scripts/copy-wasm.mjs），未經修改。
+  以 AGPL-3.0 授權。
+  https://github.com/swisseph-js/swisseph
+
+tz-lookup 6.1.25
+  由經緯度查詢 IANA 時區。以 CC0-1.0 釋出。
+  https://github.com/darkskyapp/tz-lookup
+
+Next.js、React、React DOM
+  以 MIT License 授權。
+
+各元件的完整授權條款，見 node_modules 中各套件所附的 LICENSE 檔。
