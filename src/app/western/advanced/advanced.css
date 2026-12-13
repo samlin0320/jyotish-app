@@ -1,0 +1,416 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 進階盤種（行星逆行、日月食、泛音盤、90 度盤、月相、地平占星）共用的樣式。
+   類別都以 a- 開頭，不影響其他頁面。顏色沿用 globals.css 與 western.css 的變數，
+   新加的色票一律寫在 light-dark() 裡，跟著全站的 data-theme 切換。 */
+
+.a-root {
+  --a-direct: light-dark(#1b7548, #72d8a3);
+  --a-retro: light-dark(#c02b1b, #ff7d6e);
+  --a-shadow: light-dark(#b25800, #ffad5c);
+  --a-card: light-dark(#fbf8fa, #2f2f32);
+}
+
+/* ---------- 頁首 ---------- */
+
+.a-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.a-sub {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- 行星選擇列 ---------- */
+
+.a-planets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.a-planet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.a-planet[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---------- 目前階段的卡片 ---------- */
+
+.a-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--a-card);
+  padding: 0.9rem 1rem;
+}
+
+.a-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.a-card-note {
+  margin: 0 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.a-span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 進度條：用 meter 的語意會被各家瀏覽器改樣式，所以自己畫一條 */
+.a-bar {
+  margin: 0.4rem 0 0.2rem;
+  block-size: 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.a-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* ---------- 階段標記 ---------- */
+
+.a-tag {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.a-tag-direct {
+  color: var(--a-direct);
+}
+
+.a-tag-retrograde {
+  color: var(--a-retro);
+}
+
+.a-tag-shadow {
+  color: var(--a-shadow);
+}
+
+/* ---------- 表格 ---------- */
+
+.a-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.a-table td,
+.a-table th {
+  white-space: nowrap;
+}
+
+.a-wrap {
+  white-space: normal;
+  /* 彈性容器的子元素預設 min-width:auto，表格會把版面撐寬，所以明確歸零再自己橫向捲動 */
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+/* 表格裡可點的點名，看起來是文字，行為是按鈕 */
+.a-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-block-end: 1px dotted var(--line);
+}
+
+.a-link[aria-pressed="true"] {
+  color: var(--accent);
+  border-block-end-color: var(--accent);
+}
+
+.a-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 窄螢幕 ---------- */
+
+@media (max-width: 30rem) {
+  .a-planet {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .a-card {
+    padding: 0.75rem;
+  }
+}
+
+/* ---------- 搜尋條件表單 ---------- */
+
+.a-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem 1rem;
+}
+
+.a-form legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+.a-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  min-inline-size: 0;
+}
+
+.a-form input,
+.a-form select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* ---------- 結果清單 ---------- */
+
+.a-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-detail {
+  margin-block-start: 0.75rem;
+}
+
+/* ---- 泛音盤 ---- */
+.a-note {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid light-dark(#b4884a, #d8a24e);
+  background: var(--a-card);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.a-wheel {
+  max-width: 40rem;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.a-wheel svg {
+  width: 100%;
+  height: auto;
+}
+
+/* ---- 90 度盤 ---- */
+.a-dial {
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--text);
+}
+
+.a-dial-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.a-dial-tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.a-dial-tick.major {
+  stroke: var(--text-dim, var(--text));
+  stroke-width: 1.6;
+}
+
+.a-dial-label {
+  fill: var(--text-dim, var(--text));
+  font-size: 13px;
+}
+
+.a-dial-axis {
+  stroke: light-dark(#c0392b, #e8705f);
+  stroke-width: 2.2;
+}
+
+.a-dial-axis.sub {
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  opacity: 0.7;
+}
+
+.a-dial-stem {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.a-dial-point {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.a-dial-point.selected {
+  color: var(--accent);
+}
+
+.a-dial-angle {
+  fill: currentColor;
+  font-size: 15px;
+}
+
+.a-axis-read {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.a-fine {
+  display: flex;
+  gap: 0.4rem;
+  align-items: end;
+}
+
+/* ---- 地平占星 ---- */
+.a-compass-cardinal {
+  fill: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.a-compass-point {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.a-compass-point.below {
+  opacity: 0.55;
+}
+
+.a-compass-point.selected {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.a-compass-line {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.65;
+}
+
+.a-compass-point.below .a-compass-line {
+  stroke-dasharray: 4 4;
+}
+
+.a-compass-hub {
+  fill: var(--text);
+}
+
+.a-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* ---- 地點占星 ---- */
+.a-mapwrap {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.a-map {
+  inline-size: 100%;
+  min-inline-size: 22rem;
+  block-size: auto;
+}
+
+.a-map-bg {
+  fill: light-dark(#f2f0ea, #15171c);
+}
+
+.a-map-frame {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.a-map-grid {
+  stroke: var(--line);
+  stroke-width: 0.7;
+}
+
+.a-map-grid.major {
+  stroke-width: 1.4;
+}
+
+.a-map-line {
+  fill: none;
+  stroke: light-dark(#7a7f8a, #8f96a3);
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+
+.a-map-line.asc,
+.a-map-line.dsc {
+  stroke-dasharray: 5 4;
+}
+
+.a-map-line.selected {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+.a-map-mark circle {
+  stroke: light-dark(#ffffff, #0d0f13);
+  stroke-width: 1.5;
+}
+
+.a-map-mark.birth circle {
+  fill: light-dark(#b4884a, #d8a24e);
+}
+
+.a-map-mark.query circle {
+  fill: light-dark(#c0392b, #e8705f);
+}

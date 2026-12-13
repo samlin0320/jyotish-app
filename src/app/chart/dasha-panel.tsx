@@ -19,6 +19,7 @@ import {
   type AnyDashaPeriod,
 } from "@/lib/dashaView";
 import { formatDate, formatDateTime, formatSpan } from "@/lib/format";
+import { RASHI_ZH } from "@/lib/names";
 import { DEFAULT_PREFS, setPrefs, usePrefs } from "@/lib/storage";
 
 interface Shared {
@@ -27,6 +28,8 @@ interface Shared {
   now: number;
   tzId: string;
   showTara: boolean;
+  /** 樹狀列表可以展開到第幾層 */
+  treeDepth: number;
 }
 
 function Lord({ shared, period }: { shared: Shared; period: AnyDashaPeriod }) {
@@ -91,7 +94,7 @@ function DashaTable({ shared }: { shared: Shared }) {
 }
 
 function DashaTree({ shared, periods }: { shared: Shared; periods: AnyDashaPeriod[] }) {
-  const { chart, result, now, tzId } = shared;
+  const { chart, result, now, tzId, treeDepth } = shared;
   const birthUtc = chart.meta.utc;
   const yearMs = result.yearDays * DAY_MS;
   const [open, setOpen] = useState<number | null>(() => periods.find((p) => isCurrent(p, now))?.start ?? null);
@@ -104,7 +107,7 @@ function DashaTree({ shared, periods }: { shared: Shared; periods: AnyDashaPerio
         .filter((p) => p.end > birthUtc)
         .map((p) => {
           const current = isCurrent(p, now);
-          const expandable = p.level < DASHA_TREE_DEPTH;
+          const expandable = p.level < treeDepth;
           const expanded = expandable && open === p.start;
           const body = (
             <>
@@ -187,12 +190,18 @@ export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: numbe
     return (
       <div className="stack">
         {controls}
-        <p className="notice">出生時間不明，沒有上升點，無法從上升起算。請把起點改成月亮或其他星。</p>
+        <p className="notice">
+          {info.usesStartPoint
+            ? "出生時間不明，沒有上升點，無法從上升起算。請把起點改成月亮或其他星。"
+            : `出生時間不明，沒有上升點，${info.name} Dasha 要從上升星座起算，排不出來。`}
+        </p>
       </div>
     );
   }
 
-  const shared: Shared = { chart, result, now, tzId, showTara: prefs.dashaTara };
+  const treeDepth = Math.min(DASHA_TREE_DEPTH, info.maxLevels ?? DASHA_TREE_DEPTH);
+  const shared: Shared = { chart, result, now, tzId, showTara: prefs.dashaTara, treeDepth };
+  const tiedCoLords = result.lordKind === "rashi" ? (result.tiedCoLords ?? []) : [];
   // 現在走到哪一段：往下找三層
   const path: AnyDashaPeriod[] = [];
   let nodes: AnyDashaPeriod[] = result.periods;
@@ -243,10 +252,18 @@ export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: numbe
       <section aria-labelledby="dasha-all-title" className="stack">
         <h2 id="dasha-all-title">{info.name} Dasha 全表</h2>
         <p className="muted small">
-          這一輪共約 {cycleYears} 年，從{DASHA_START_LABEL[start]}所在的星宿起算。日期以出生地的時區顯示，一年以{" "}
-          {result.yearDays} 天計（可在設定頁更改）。
-          {prefs.dashaStyle === "tree" ? `點一段可以展開下一層，最多到第 ${DASHA_TREE_DEPTH} 層。` : ""}
+          {info.usesStartPoint
+            ? `這一輪共約 ${cycleYears} 年，從${DASHA_START_LABEL[start]}所在的星宿起算。`
+            : `兩輪共約 ${cycleYears} 年；起運的星座、順序與各星座的年數由命盤配置決定，不看「起點」設定。這個體系只排主運與次運兩層。`}
+          日期以出生地的時區顯示，一年以 {result.yearDays} 天計（可在設定頁更改）。
+          {prefs.dashaStyle === "tree" ? `點一段可以展開下一層，最多到第 ${treeDepth} 層。` : ""}
         </p>
+        {tiedCoLords.length > 0 ? (
+          <p className="notice">
+            {tiedCoLords.map((rashi) => RASHI_ZH[rashi]).join("、")}的兩顆主星依規則分不出強弱，這張表改用傳統的主星（
+            {tiedCoLords.map((rashi) => (rashi === 7 ? "Mangal" : "Shani")).join("、")}）來排。
+          </p>
+        ) : null}
         {prefs.dashaStyle === "tree" ? <DashaTree shared={shared} periods={result.periods} /> : <DashaTable shared={shared} />}
         <p className="muted small">
           各主運的長度：

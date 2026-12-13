@@ -32,3 +32,19 @@ describe("mergePrefs", () => {
     expect(mergePrefs({ prefsVersion: 3, sunriseRefraction: true }).sunriseRefraction).toBe(true);
   });
 });
+
+describe("自訂歲差的設定", () => {
+  it("沒有存過時用預設值", () => {
+    expect(mergePrefs({}).customAyanamsa).toBe(DEFAULT_PREFS.customAyanamsa);
+  });
+
+  it("保留合法的數值", () => {
+    expect(mergePrefs({ ayanamsa: "custom", customAyanamsa: 22.5 }).customAyanamsa).toBe(22.5);
+  });
+
+  it("存下來的數值不合法時退回預設", () => {
+    expect(mergePrefs({ customAyanamsa: Number.NaN }).customAyanamsa).toBe(DEFAULT_PREFS.customAyanamsa);
+    expect(mergePrefs({ customAyanamsa: 999 }).customAyanamsa).toBe(DEFAULT_PREFS.customAyanamsa);
+    expect(mergePrefs({ customAyanamsa: "24" as unknown as number }).customAyanamsa).toBe(DEFAULT_PREFS.customAyanamsa);
+  });
+});

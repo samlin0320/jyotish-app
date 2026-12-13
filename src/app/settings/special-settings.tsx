@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 設定頁的「日月升落與特殊點演算法」群組：日出日落的定義、特殊上升點起算的太陽、
-// 六個分段虛星各取時段的哪個時刻、組合點裡代入 Gulika 或 Mandi。
+// 分盤裡 Varnada 的計算基準、六個分段虛星各取時段的哪個時刻、組合點裡代入 Gulika 或 Mandi。
 // 這幾項影響命盤頁的「虛星」與「特殊點」兩個分頁；計算規則見 src/core/jyotish/specialChart.ts。
 "use client";
 
@@ -135,6 +135,17 @@ export function SpecialSettings() {
           value={prefs.pranapadaSunRef}
           options={SUN_REF_OPTIONS}
           onChange={(pranapadaSunRef) => setPrefs({ pranapadaSunRef })}
+        />
+        <Choice<"current" | "natal">
+          legend="Varnada 計算基準"
+          hint="只影響「特殊點」分頁看分盤（D2 以上）時的 V1 到 V12：前者用那張分盤自己的上升星座與 Hora Lagna 星座重算，後者把本命 D1 算好的 Varnada 和其他點一樣換到分盤。在本命 D1 上兩者相同；月亮盤與 Bhava 盤用的也是 D1 的位置，同樣沒有差別。"
+          name="varnadaBasis"
+          value={prefs.varnadaBasis}
+          options={[
+            ["current", "當前盤的上升與 Hora Lagna（預設）"],
+            ["natal", "本命 D1 的 Varnada 投影"],
+          ]}
+          onChange={(varnadaBasis) => setPrefs({ varnadaBasis })}
         />
         <p className="muted small">
           下面六個虛星各自對應白天或夜晚八個時段裡的一段，位置是那一段某個時刻在出生地升起的上升點。取起點、中點或終點各派不同；相鄰兩個時刻的上升點通常差

@@ -50,6 +50,7 @@ import { SpecialPointsPanel } from "./extra/special-panel";
 import { UpagrahaPanel } from "./extra/upagraha-panel";
 import { DualPanel, TwinPanel, type DualMode } from "./dual-panel";
 import { PAIR_NAME, PairPanel, type PairMode } from "./pair-panel";
+import { ProfileNote } from "./profile-note";
 import { SharePanel } from "./share";
 
 const STYLE_LABEL: Record<ChartStyle, string> = { north: "北印", south: "南印", east: "東印" };
@@ -497,7 +498,7 @@ function ChartBody({
         )}
 
         <p className="ayanamsa-line muted small">
-          歲差 {AYANAMSA_LABEL[chart.meta.ayanamsa]} {formatDms(chart.meta.ayanamsaApplied)}　{chart.meta.node === "true" ? "真實交點" : "平均交點"}・{view === "bhava" ? `${BHAVA_SYSTEM_LABEL[prefs.bhavaSystem]}・${BHAVA_ANCHOR_LABEL[prefs.bhavaAnchor]}` : "整宮制"}
+          歲差 {AYANAMSA_LABEL[chart.meta.ayanamsa]} {formatDms(chart.meta.ayanamsa === "custom" ? chart.meta.ayanamsaValue : chart.meta.ayanamsaApplied)}　{chart.meta.node === "true" ? "真實交點" : "平均交點"}・{view === "bhava" ? `${BHAVA_SYSTEM_LABEL[prefs.bhavaSystem]}・${BHAVA_ANCHOR_LABEL[prefs.bhavaAnchor]}` : "整宮制"}
           {vargaMethodNote(view, prefs.vargaMethods)}
           {chart.meta.zodiac === "tropical" ? "・回歸黃道" : ""}
           {chart.meta.positions === "true" ? "・真實位置" : ""}　
@@ -556,6 +557,7 @@ function ChartBody({
             {shift === 0 ? "未微調" : `已微調 ${shift > 0 ? "+" : "−"}${Math.abs(shift)} 分鐘`}
           </span>
         </div>
+        <ProfileNote profile={profile} />
       </div>
 
       <Tabs

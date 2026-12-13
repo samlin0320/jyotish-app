@@ -6,8 +6,9 @@ import type { Ephemeris } from "../ephemeris";
 import { createSwissEphemeris } from "../swissEphemeris";
 import { utcToJulianDay } from "../time";
 import type { ChartSettings } from "../types";
-import { angularDistance, rashiOf } from "../zodiac";
-import { chartSpecialPoints, chartUpagrahas } from "./specialChart";
+import { vargaMethodsOf, vargaPositionWith } from "../vargaMethods";
+import { angularDistance, norm360, rashiOf } from "../zodiac";
+import { chartSpecialPoints, chartUpagrahas, specialPointsInVarga } from "./specialChart";
 import {
   bhriguBindu,
   computeSpecialPoints,
@@ -269,6 +270,101 @@ describe("computeSpecialPoints：整組（虛構）", () => {
     expect(w.yogaSphuta).toBeCloseTo(355, 9); // 350 + 5
     expect(w.rahuTithiSphuta).toBeCloseTo(350, 9); // 340 − 350 + 360
     expect(w.kunda).toBeCloseTo(279, 6); // 359 × 81 = 29079 − 80 × 360
+  });
+});
+
+describe("specialPointsInVarga：把特殊點換到分盤（虛構）", () => {
+  // 上升牡羊 12°；Hora Lagna = 19.75 + 100 × 0.5 = 69.75（雙子 9°45′）
+  const LAGNA = 12;
+  const natal = computeSpecialPoints({
+    lagna: LAGNA,
+    sun: 20,
+    moon: 30,
+    mars: 40,
+    jupiter: 50,
+    venus: 60,
+    rahu: 70,
+    sunAtSunrise: 19.75,
+    minutesSinceSunrise: 100,
+    gulika: 80,
+  });
+  const byKey = (points: typeof natal) => Object.fromEntries(points.map((p) => [p.key, p.longitude]));
+  const others = (points: typeof natal) => points.filter((p) => p.group !== "varnada");
+
+  it("D1：原樣回傳，兩種 Varnada 基準沒有差別", () => {
+    for (const basis of ["current", "natal"] as const) {
+      const view = specialPointsInVarga(natal, LAGNA, 1, undefined, basis);
+      expect(view.lagnaRashi).toBe(0);
+      expect(view.points).toEqual(natal);
+    }
+  });
+
+  it("D9：Varnada 以外的點都是 D1 黃經乘 9 折回一圈，和 Varnada 基準無關；宮位從上升的 Navamsa（巨蟹）起算", () => {
+    const current = specialPointsInVarga(natal, LAGNA, 9, undefined, "current");
+    const projected = specialPointsInVarga(natal, LAGNA, 9, undefined, "natal");
+    // 牡羊 12° 是牡羊的第 4 個 Navamsa → 巨蟹
+    expect(current.lagnaRashi).toBe(3);
+    expect(projected.lagnaRashi).toBe(3);
+    expect(others(current.points)).toEqual(others(projected.points));
+    for (const p of others(current.points)) {
+      const source = natal.find((n) => n.key === p.key)!;
+      expect(angularDistance(p.longitude, norm360(source.longitude * 9))).toBeLessThan(1e-6);
+    }
+    // Hora Lagna：雙子 9°45′ 是雙子的第 3 個 Navamsa → 射手 27°45′
+    expect(byKey(current.points).horaLagna).toBeCloseTo(8 * 30 + 27.75, 6);
+  });
+
+  it("D9、current：用分盤的上升（巨蟹）與分盤的 Hora Lagna（射手）重算，度數是上升在 Navamsa 裡的 18°", () => {
+    const lon = byKey(specialPointsInVarga(natal, LAGNA, 9, undefined, "current").points);
+    // V1：巨蟹（逆數 9）與射手（順數 9）一奇一偶 → 相減為 0 當作 12 → 從雙魚逆數 12 是牡羊
+    expect(lon.v1).toBeCloseTo(0 * 30 + 18, 6);
+    // V2：獅子（5）與摩羯（逆數 3）→ 相減 2 → 從牡羊順數 2 是金牛
+    expect(lon.v2).toBeCloseTo(1 * 30 + 18, 6);
+    for (let k = 1; k <= 12; k++) expect(lon[`v${k}`] % 30).toBeCloseTo(18, 6);
+  });
+
+  it("D9、natal：把 D1 的 Varnada 黃經換到 Navamsa", () => {
+    const d1 = byKey(natal);
+    // D1 的 V1 在巨蟹 12°、V2 在獅子 12°
+    expect(d1.v1).toBeCloseTo(3 * 30 + 12, 9);
+    expect(d1.v2).toBeCloseTo(4 * 30 + 12, 9);
+    const lon = byKey(specialPointsInVarga(natal, LAGNA, 9, undefined, "natal").points);
+    // 巨蟹 12° 的 Navamsa 是天秤 18°；獅子 12° 的 Navamsa 是巨蟹 18°
+    expect(lon.v1).toBeCloseTo(6 * 30 + 18, 6);
+    expect(lon.v2).toBeCloseTo(3 * 30 + 18, 6);
+  });
+
+  it("basis 省略時是 current", () => {
+    expect(specialPointsInVarga(natal, LAGNA, 9).points).toEqual(specialPointsInVarga(natal, LAGNA, 9, undefined, "current").points);
+  });
+
+  it("分盤選了別的算法：每個點、上升與重算 Varnada 用的 Hora Lagna 都改用那個算法", () => {
+    const methods = vargaMethodsOf(2);
+    expect(methods.length).toBeGreaterThan(1);
+    const d1 = byKey(natal);
+    for (const method of methods) {
+      const at = (longitude: number) => vargaPositionWith(longitude, 2, method.id);
+      const view = specialPointsInVarga(natal, LAGNA, 2, method.id, "current");
+      const lon = byKey(view.points);
+      expect(view.lagnaRashi).toBe(at(LAGNA).rashi);
+      expect(lon.bhavaLagna).toBeCloseTo(at(d1.bhavaLagna).longitude, 9);
+      expect(lon.v1).toBeCloseTo(varnadaRashi(at(LAGNA).rashi, at(d1.horaLagna).rashi) * 30 + at(LAGNA).degree, 9);
+      const projected = byKey(specialPointsInVarga(natal, LAGNA, 2, method.id, "natal").points);
+      expect(projected.v1).toBeCloseTo(at(d1.v1).longitude, 9);
+    }
+  });
+
+  it("不會改動傳入的陣列與其中的點", () => {
+    const snapshot = natal.map((p) => ({ ...p }));
+    specialPointsInVarga(natal, LAGNA, 60, undefined, "current");
+    expect(natal).toEqual(snapshot);
+  });
+
+  it("傳入的點裡沒有 Hora Lagna 時，current 也只能把 D1 的 Varnada 換到分盤", () => {
+    const withoutHora = natal.filter((p) => p.key !== "horaLagna");
+    expect(specialPointsInVarga(withoutHora, LAGNA, 9, undefined, "current").points).toEqual(
+      specialPointsInVarga(withoutHora, LAGNA, 9, undefined, "natal").points,
+    );
   });
 });
 

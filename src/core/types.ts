@@ -17,6 +17,7 @@ export const AYANAMSA_IDS = [
   "lahiri",
   "trueCitra",
   "galacticCenterGilBrand",
+  "sss",
   "galacticEquatorMidMula",
   "trueRevati",
   "truePushya",
@@ -28,8 +29,11 @@ export const AYANAMSA_IDS = [
   "djwhalKhul",
   "yukteshwar",
   "jnBhasin",
+  "custom",
 ] as const;
 export type AyanamsaId = (typeof AYANAMSA_IDS)[number];
+/** 本程式自己算、不交給星曆程式庫的歲差 */
+export type OwnAyanamsaId = "sss";
 export type NodeType = "true" | "mean";
 /** 行星位置：apparent = 視位置（含光行時修正），true = 真實（幾何）位置 */
 export type PositionMode = "apparent" | "true";
@@ -69,6 +73,8 @@ export interface BirthInput {
 
 export interface ChartSettings {
   ayanamsa: AyanamsaId;
+  /** 歲差選「自訂」時扣掉的度數 */
+  customAyanamsa?: number;
   node: NodeType;
   /** Dasha 一年算幾天；省略時為 365.25 */
   dashaYearDays?: number;
@@ -112,6 +118,8 @@ export interface GrahaPosition {
   house: number | null;
   /** 每日黃經速度（度） */
   speed: number;
+  /** 黃緯（度）；較舊的資料或手工組的測試資料可能沒有 */
+  latitude?: number;
   retrograde: boolean;
   combust: boolean;
   dignity: Dignity;
@@ -191,6 +199,8 @@ export interface ChartMeta {
   ephemeris: string;
   ephemerisVersion: string;
   ayanamsa: AyanamsaId;
+  /** 歲差選「自訂」時扣掉的度數 */
+  customAyanamsa?: number;
   /** 平均歲差值（度） */
   ayanamsaValue: number;
   /** 實際從回歸黃經扣除的量（含章動，度）；畫面上顯示的是這個值 */
@@ -226,6 +236,10 @@ export interface OuterPlanetPosition {
   longitude: number;
   rashi: number;
   degree: number;
+  /** 每日黃經速度（度） */
+  speed?: number;
+  /** 黃緯（度） */
+  latitude?: number;
   retrograde: boolean;
   nakshatra: NakshatraPosition;
 }

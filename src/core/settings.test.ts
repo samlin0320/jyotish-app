@@ -27,9 +27,10 @@ const signedDiff = (a: number, b: number) => ((norm360(a - b) + 180) % 360) - 18
 describe("歲差可以選", () => {
   it("每一種歲差都算得出來，數值落在合理範圍", () => {
     for (const ayanamsa of AYANAMSA_IDS) {
-      const chart = computeChart(BIRTH, { ayanamsa, node: "true" }, eph);
+      const chart = computeChart(BIRTH, { ayanamsa, node: "true", ...(ayanamsa === "custom" ? { customAyanamsa: 24 } : {}) }, eph);
       expect(chart.meta.ayanamsa).toBe(ayanamsa);
       expect(chart.meta.ayanamsaValue).toBeGreaterThan(18);
+      if (ayanamsa === "custom") expect(chart.meta.ayanamsaValue).toBeCloseTo(24, 6);
       // 各家歲差在 1990 年大約落在 19° 到 28.5° 之間
       expect(chart.meta.ayanamsaValue).toBeLessThan(30);
       expect(Math.abs(chart.meta.ayanamsaApplied - chart.meta.ayanamsaValue)).toBeLessThan(0.05);

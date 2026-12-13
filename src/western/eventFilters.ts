@@ -37,6 +37,11 @@ export type EventTypeId = AspectId | "ingress";
 
 export const EVENT_TYPES: EventTypeId[] = [...ASPECTS.map((a) => a.id), "ingress"];
 
+/** 「行運星狀態」欄可以勾的值 */
+export type MotionId = "direct" | "retrograde";
+
+export const MOTIONS: MotionId[] = ["direct", "retrograde"];
+
 /** 每個欄位勾選的值；空陣列代表「不限」 */
 export interface EventFilter {
   moving: PointId[];
@@ -45,6 +50,8 @@ export interface EventFilter {
   natalHouses: number[];
   movingHouses: number[];
   malefic: MaleficTag[];
+  /** 行運星順行或逆行 */
+  motion: MotionId[];
 }
 
 export const EMPTY_EVENT_FILTER: EventFilter = {
@@ -54,6 +61,7 @@ export const EMPTY_EVENT_FILTER: EventFilter = {
   natalHouses: [],
   movingHouses: [],
   malefic: [],
+  motion: [],
 };
 
 /** 一筆相位事件：行運星與本命星成正相位 */
@@ -135,7 +143,8 @@ export function isFilterActive(filter: EventFilter): boolean {
     filter.natal.length > 0 ||
     filter.natalHouses.length > 0 ||
     filter.movingHouses.length > 0 ||
-    filter.malefic.length > 0
+    filter.malefic.length > 0 ||
+    filter.motion.length > 0
   );
 }
 
@@ -155,7 +164,31 @@ export function filterEventRows(rows: EventRow[], filter: EventFilter): EventRow
       pass(filter.natal, r.kind === "ingress" ? null : r.natal) &&
       pass(filter.natalHouses, r.kind === "ingress" ? null : r.natalHouse) &&
       pass(filter.movingHouses, r.movingHouse) &&
+      pass<MotionId>(filter.motion, r.retrograde ? "retrograde" : "direct") &&
       (filter.malefic.length === 0 || filter.malefic.some((t) => r.tags.includes(t))),
+  );
+}
+
+/**
+ * 「重要日期」清單的篩選：只看行運星、相位、本命星、行運星狀態四欄，
+ * 宮位與凶星凶宮的條件不適用（那張表沒有這些欄位）。
+ */
+export function filterTransitEvents(events: TransitEvent[], filter: EventFilter): TransitEvent[] {
+  const pass = <T>(selected: T[], value: T) => selected.length === 0 || selected.includes(value);
+  if (
+    filter.moving.length === 0 &&
+    filter.aspects.length === 0 &&
+    filter.natal.length === 0 &&
+    filter.motion.length === 0
+  ) {
+    return events;
+  }
+  return events.filter(
+    (e) =>
+      pass(filter.moving, e.moving) &&
+      pass<EventTypeId>(filter.aspects, e.type) &&
+      pass(filter.natal, e.natal) &&
+      pass<MotionId>(filter.motion, e.retrograde ? "retrograde" : "direct"),
   );
 }
 
@@ -232,6 +265,7 @@ export function sanitizeEventFilter(input: unknown): EventFilter {
     natalHouses: pick(src.natalHouses, HOUSES),
     movingHouses: pick(src.movingHouses, HOUSES),
     malefic: pick(src.malefic, MALEFIC_TAGS),
+    motion: pick(src.motion, MOTIONS),
   };
 }
 
@@ -275,6 +309,7 @@ export function sameFilter(a: EventFilter, b: EventFilter): boolean {
       [...f.natalHouses].sort((x, y) => x - y),
       [...f.movingHouses].sort((x, y) => x - y),
       [...f.malefic].sort(),
+      [...f.motion].sort(),
     ]);
   return key(a) === key(b);
 }

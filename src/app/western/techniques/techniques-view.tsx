@@ -110,8 +110,12 @@ export function TechniquesView() {
   return <TechniquesBody profile={profile} chart={ready.chart} />;
 }
 
+/** 盤種列的法達、小限連結會用 ?tab= 指定要開哪一個分頁 */
+const TAB_IDS = ["dignities", "lots", "stars", "antiscia", "midpoints", "firdaria", "profection"];
+
 function TechniquesBody({ profile, chart }: { profile: Profile; chart: WesternChart }) {
-  const [tab, setTab] = useState("dignities");
+  const wanted = useSearchParams().get("tab");
+  const [tab, setTab] = useState(wanted && TAB_IDS.includes(wanted) ? wanted : "dignities");
   // 現在的時刻只在瀏覽器裡取，避免伺服器端與瀏覽器算出不同的畫面
   const now = useNow();
 
@@ -165,6 +169,9 @@ function TechniquesBody({ profile, chart }: { profile: Profile; chart: WesternCh
       mars: values.mars ?? 0,
       jupiter: values.jupiter ?? 0,
       saturn: values.saturn ?? 0,
+      // 背叛點要用到海王星；物質點、婚姻點、離婚點、危難點、死亡點要用到宮頭
+      neptune: longitudeOf.get("neptune"),
+      cusps: houses.cusps.map((c) => c.longitude),
     };
   }, [houses, longitudeOf]);
 

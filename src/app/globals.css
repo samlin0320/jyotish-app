@@ -1048,6 +1048,35 @@ main:has(.chart-page) {
   font-variant-numeric: tabular-nums;
 }
 
+.profile-note {
+  text-align: start;
+  font-size: 0.9rem;
+}
+
+.profile-note > summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+
+.profile-note textarea {
+  inline-size: 100%;
+  font: inherit;
+}
+
+.dual-place-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dual-place-pick select {
+  max-inline-size: 12rem;
+}
+
+.dual-place-pick input {
+  inline-size: 7rem;
+}
+
 .dual-tag {
   color: var(--accent);
   font-size: 0.8rem;

@@ -2,8 +2,10 @@
 // 把命盤（ChartFacts）接到「虛星」與「特殊點」的計算上：找出出生那一天的日出日落，
 // 再把需要的黃經與時刻餵給 upagraha.ts 與 specialPoints.ts。星曆由外部傳入。
 import type { ChartFacts, GrahaId, NakshatraPosition } from "../types";
+import type { VargaNumber } from "../varga";
+import { vargaPositionWith } from "../vargaMethods";
 import { degreeInRashi, houseFrom, nakshatraOf, norm360, rashiOf } from "../zodiac";
-import { computeSpecialPoints, type SpecialPoint } from "./specialPoints";
+import { computeSpecialPoints, varnadaRashi, type SpecialPoint } from "./specialPoints";
 import { defaultRefraction, findDayContext, type DayContext, type SpecialAstro, type SunriseMode } from "./specialSunrise";
 import {
   computeUpagrahas,
@@ -163,4 +165,49 @@ export function chartSpecialPoints(
     gulika: combo ? combo.longitude : null,
   });
   return { sunrise, points };
+}
+
+/**
+ * 在分盤裡 Varnada（V1 到 V12）怎麼算：
+ * - current：用這張分盤自己的上升星座與 Hora Lagna 星座，照 Varnada 的規則重算一次；度數是上升在分盤裡的度數。
+ * - natal：先在本命 D1 算好 Varnada，再把那個黃經和其他點一樣換到分盤。
+ * 在 D1（Rasi、月亮盤、Bhava 盤都用 D1 的位置）兩者沒有差別。
+ */
+export type VarnadaBasis = "current" | "natal";
+
+export interface SpecialVargaView {
+  /** 上升在這張分盤裡的星座，表格的宮位由它起算 */
+  lagnaRashi: number;
+  /** 換到這張分盤之後的各特殊點，順序與輸入相同 */
+  points: SpecialPoint[];
+}
+
+/**
+ * 把本命 D1 的特殊點換到第 n 分盤：每個點的黃經各自依該分盤的算法換成分盤裡的星座與度數。
+ * Varnada 依 varnadaBasis 處理（見 VarnadaBasis）。n = 1 時原樣回傳。
+ * @param points chartSpecialPoints() 算出的本命 D1 特殊點
+ * @param lagna 本命 D1 上升的恆星黃經
+ * @param methodId 這張分盤選用的算法代號；省略時用預設算法
+ */
+export function specialPointsInVarga(
+  points: SpecialPoint[],
+  lagna: number,
+  varga: VargaNumber,
+  methodId?: string | null,
+  varnadaBasis: VarnadaBasis = "current",
+): SpecialVargaView {
+  if (varga === 1) return { lagnaRashi: rashiOf(lagna), points };
+  const project = (longitude: number) => vargaPositionWith(longitude, varga, methodId);
+  const lagnaPosition = project(lagna);
+  const hora = points.find((p) => p.key === "horaLagna");
+  const horaRashi = hora ? project(hora.longitude).rashi : null;
+  const projected = points.map<SpecialPoint>((point) => {
+    if (point.group === "varnada" && varnadaBasis === "current" && horaRashi !== null) {
+      const shift = Number(point.key.slice(1)) - 1; // v1 到 v12
+      const rashi = varnadaRashi((lagnaPosition.rashi + shift) % 12, (horaRashi + shift) % 12);
+      return { ...point, longitude: rashi * 30 + lagnaPosition.degree };
+    }
+    return { ...point, longitude: project(point.longitude).longitude };
+  });
+  return { lagnaRashi: lagnaPosition.rashi, points: projected };
 }

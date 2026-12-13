@@ -11,6 +11,7 @@ import { VARGA_INFO, VARGA_NUMBERS } from "@/core/varga";
 import { isVargaMethod, vargaMethodsOf } from "@/core/vargaMethods";
 import { DASHA_START_LABEL, validDashaStart, validDashaSystem } from "@/lib/dashaView";
 import { BHAVA_ANCHOR_LABEL, BHAVA_REF_OPTIONS, BHAVA_SYSTEM_LABEL } from "@/lib/settingsOptions";
+import { CustomAyanamsaField } from "./custom-ayanamsa";
 import { SpecialSettings } from "./special-settings";
 import { AYANAMSA_LABEL } from "@/lib/names";
 import {
@@ -249,6 +250,14 @@ export function SettingsClient() {
             ))}
           </select>
         </div>
+        {prefs.ayanamsa === "custom" ? (
+          <CustomAyanamsaField value={prefs.customAyanamsa} onChange={(customAyanamsa) => setPrefs({ customAyanamsa })} />
+        ) : null}
+        {prefs.ayanamsa === "sss" ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            Sri Surya Siddhanta（SSS）：每年增加 54 角秒的直線，零點在西元 499 年。這條直線由兩個時刻（2000 年、2026 年）的數值歸納而來，其他年代沒有另外驗證。
+          </p>
+        ) : null}
         <Choice<ZodiacMode>
           legend="黃道"
           hint="印度占星用恆星黃道。選回歸黃道時不扣歲差，上面選的歲差就沒有作用。"

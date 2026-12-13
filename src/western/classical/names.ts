@@ -3,32 +3,75 @@
 import { POINT_ZH } from "@/western/names";
 import type { AntisciaKind } from "./antiscia";
 import type { DignityKind } from "./dignities";
-import type { LotId, LotTermId } from "./lots";
+import type { BuiltinTermId, LotId, LotTermId } from "./lots";
 import type { MidpointRelation } from "./midpoints";
 import type { FirdariaLord } from "./timeLords";
 
 export const LOT_ZH: Record<LotId, string> = {
   fortune: "福點",
   spirit: "精神點",
-  necessity: "必要點",
-  eros: "愛情點",
+  basis: "基礎點",
+  exaltation: "擢升點",
+  eros: "愛神點",
+  necessity: "必需點",
   courage: "勇氣點",
   victory: "勝利點",
   nemesis: "復仇點",
+  substance: "物質點",
+  assets: "資產點",
+  marriage: "婚姻點",
+  marriageOfMen: "男婚姻點",
+  marriageOfWomen: "女婚姻點",
+  divorce: "離婚點",
+  sons: "兒子點",
+  daughters: "女兒點",
+  father: "父親點",
+  mother: "母親點",
+  faith: "信仰點",
+  brothers: "手足點",
+  love: "愛情點",
+  inheritance: "繼承點",
+  sickness: "疾病點",
+  betrayal: "背叛點",
+  play: "遊戲點",
+  peril: "危難點",
+  death: "死亡點",
 };
 
 /** 阿拉伯點的西方原名，方便對照原文資料 */
 export const LOT_LATIN: Record<LotId, string> = {
   fortune: "Lot of Fortune",
   spirit: "Lot of Spirit",
-  necessity: "Lot of Necessity",
+  basis: "Lot of Basis",
+  exaltation: "Lot of Exaltation",
   eros: "Lot of Eros",
+  necessity: "Lot of Necessity",
   courage: "Lot of Courage",
   victory: "Lot of Victory",
   nemesis: "Lot of Nemesis",
+  substance: "Lot of Substance",
+  assets: "Lot of Possessions",
+  marriage: "Lot of Marriage",
+  marriageOfMen: "Lot of Marriage of Men",
+  marriageOfWomen: "Lot of Marriage of Women",
+  divorce: "Lot of Divorce",
+  sons: "Lot of Sons",
+  daughters: "Lot of Daughters",
+  father: "Lot of the Father",
+  mother: "Lot of the Mother",
+  faith: "Lot of Faith",
+  brothers: "Lot of Brothers",
+  love: "Lot of Love",
+  inheritance: "Lot of Inheritance",
+  sickness: "Lot of Sickness",
+  betrayal: "Lot of Betrayal",
+  play: "Lot of Play",
+  peril: "Lot of Peril",
+  death: "Lot of Death",
 };
 
-export const LOT_TERM_ZH: Record<LotTermId, string> = {
+/** 公式裡每一項的中文，包含只有內建公式用得到的宮頭與守護星 */
+export const LOT_BUILTIN_TERM_ZH: Record<BuiltinTermId, string> = {
   asc: "上升",
   sun: "太陽",
   moon: "月亮",
@@ -37,8 +80,30 @@ export const LOT_TERM_ZH: Record<LotTermId, string> = {
   mars: "火星",
   jupiter: "木星",
   saturn: "土星",
+  neptune: "海王星",
   fortune: "福點",
   spirit: "精神點",
+  cusp2: "第 2 宮宮頭",
+  cusp7: "第 7 宮宮頭",
+  cusp8: "第 8 宮宮頭",
+  lordOfCusp2: "第 2 宮主星",
+  lordOfCusp8: "第 8 宮主星",
+  sunExaltation: "太陽曜升度（牡羊 19°）",
+  moonExaltation: "月亮曜升度（金牛 3°）",
+};
+
+/** 自訂公式的選單用的名稱 */
+export const LOT_TERM_ZH: Record<LotTermId, string> = {
+  asc: LOT_BUILTIN_TERM_ZH.asc,
+  sun: LOT_BUILTIN_TERM_ZH.sun,
+  moon: LOT_BUILTIN_TERM_ZH.moon,
+  mercury: LOT_BUILTIN_TERM_ZH.mercury,
+  venus: LOT_BUILTIN_TERM_ZH.venus,
+  mars: LOT_BUILTIN_TERM_ZH.mars,
+  jupiter: LOT_BUILTIN_TERM_ZH.jupiter,
+  saturn: LOT_BUILTIN_TERM_ZH.saturn,
+  fortune: LOT_BUILTIN_TERM_ZH.fortune,
+  spirit: LOT_BUILTIN_TERM_ZH.spirit,
 };
 
 /** 尊貴表的欄位標題 */

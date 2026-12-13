@@ -8,19 +8,20 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { Tabs } from "@/components/Tabs";
 import { BiWheelSvg, type WheelSelection } from "@/components/western/transit/BiWheelSvg";
-import { DangerPanel, MAX_EVENT_ROWS } from "@/components/western/transit/DangerPanel";
+import { DangerPanel } from "@/components/western/transit/DangerPanel";
 import { EventRange } from "@/components/western/transit/EventRange";
+import { ImportantPanel } from "@/components/western/transit/ImportantPanel";
 import { MomentPicker } from "@/components/western/transit/MomentPicker";
 import { eventSummary } from "@/components/western/transit/eventText";
 import { TransitSettingsForm } from "@/components/western/transit/SettingsForm";
 import { TECHNIQUE_HINT_ZH, TECHNIQUE_ZH, MOVING_LABEL_ZH } from "@/components/western/transit/names";
 import { useTransitPrefs } from "@/components/western/transit/prefs";
-import { CrossAspectTable, EventTable, MovingTable } from "@/components/western/transit/tables";
+import { CrossAspectTable, MovingTable } from "@/components/western/transit/tables";
 import { offsetMinutesAt } from "@/core/time";
 import { formatCoordinate, formatDateTime, formatOffset } from "@/lib/format";
 import { useProfiles, type Profile } from "@/lib/storage";
 import { computeWesternChart } from "@/western/chart";
-import { windowAround, type EventRow, type MaleficContext } from "@/western/eventFilters";
+import type { EventRow, MaleficContext } from "@/western/eventFilters";
 import { rangeToDates, resolveDateRange, type DateRange } from "@/western/eventRange";
 import { houseRoles, maleficReport } from "@/western/malefic";
 import { HOUSE_SYSTEM_SHORT, POINT_ZH, WESTERN_WARNING_ZH } from "@/western/names";
@@ -455,17 +456,14 @@ function TransitBody({
                     focusablePanel: true,
                     render: () => {
                       if (eventsReady === null) return searching;
-                      const shown = windowAround(eventsReady.events, moment, MAX_EVENT_ROWS);
                       return (
                         <div className="stack">
                           {notTransitNote}
                           {rangeControl}
-                          <EventTable
-                            events={shown.rows}
-                            total={eventsReady.events.length}
-                            omittedBefore={shown.before}
-                            omittedAfter={shown.after}
-                            truncated={eventsReady.truncated}
+                          <ImportantPanel
+                            search={eventsReady}
+                            natal={natal.chart!}
+                            bodies={eventBodies(prefs.includeFast, prefs.includeMoon)}
                             tzId={tzId}
                             now={moment}
                           />

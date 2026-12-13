@@ -28,12 +28,14 @@ export interface MomentFacts {
 
 export interface MomentSettings {
   ayanamsa: AyanamsaId;
+  /** 歲差選「自訂」時扣掉的度數 */
+  customAyanamsa?: number;
   node: NodeType;
   positions?: PositionMode;
   zodiac?: ZodiacMode;
 }
 
-const skyOptions = (s: MomentSettings) => ({ positions: s.positions, zodiac: s.zodiac });
+const skyOptions = (s: MomentSettings) => ({ positions: s.positions, zodiac: s.zodiac, customAyanamsa: s.customAyanamsa });
 
 export function momentPoint(longitude: number): MomentPoint {
   return { longitude, rashi: rashiOf(longitude), degree: degreeInRashi(longitude), nakshatra: nakshatraOf(longitude) };

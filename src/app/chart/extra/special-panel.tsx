@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「特殊點」分頁：特殊上升點、Varnada、Sphuta（組合點）與其他衍生點。
 // 公式與出處見 src/core/jyotish/specialPoints.ts；日出日落的定義見 src/core/jyotish/specialSunrise.ts。
+// 可以切到分盤看：各點換到分盤的規則（含 Varnada 的兩種基準）見 specialChart.ts 的 specialPointsInVarga()。
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
   chartSpecialPoints,
   placePoint,
+  specialPointsInVarga,
   type ChartSpecialPoints,
   type ComboPoint,
   type SunRef,
+  type VarnadaBasis,
 } from "@/core/jyotish/specialChart";
 import type { SpecialGroup, SpecialKey } from "@/core/jyotish/specialPoints";
 import { loadSpecialAstro } from "@/core/jyotish/specialSunrise";
+import { VARGA_INFO, VARGA_NUMBERS, isVargaNumber, type VargaNumber } from "@/core/varga";
+import { vargaMethodsOf } from "@/core/vargaMethods";
+import { DEFAULT_PREFS, usePrefs } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree, useTerm, type ExtraPanelProps } from "./shared";
 import { SunriseLine, SunriseModeSelect, useSpecialSettings } from "./upagraha-panel";
 
@@ -28,6 +34,17 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const SUN_REF_ZH: Record<SunRef, string> = { sunrise: "日出時的太陽黃經", birth: "出生時的太陽黃經" };
 const COMBO_NAME: Record<ComboPoint, string> = { gulika: "Gulika", mandi: "Mandi" };
+const VARNADA_BASIS_ZH: Record<VarnadaBasis, string> = {
+  current: "用這張分盤自己的上升星座與 Hora Lagna 星座重算，度數沿用上升在分盤裡的度數",
+  natal: "把本命 D1 算好的 Varnada 和其他點一樣換到分盤",
+};
+
+/** 這張分盤如果選了預設以外的算法，回傳那個算法的名稱 */
+function methodLabel(varga: VargaNumber, methodId: string | undefined): string {
+  const list = vargaMethodsOf(varga);
+  const hit = methodId ? list.find((m) => m.id === methodId) : undefined;
+  return hit && hit !== list[0] ? hit.label : "";
+}
 
 interface NameContext {
   lagnaSunRef: SunRef;
@@ -85,10 +102,17 @@ function nameOf(key: SpecialKey, fixed: Partial<Record<SpecialKey, { name: strin
 
 type Loaded = { key: string; data: ChartSpecialPoints | null; failed: boolean };
 
-export function SpecialPointsPanel({ chart, profile }: ExtraPanelProps) {
+export interface SpecialPointsPanelProps extends ExtraPanelProps {
+  /** 要看哪一張分盤（1 是本命 D1）。省略時由面板自己的選單決定 */
+  varga?: VargaNumber;
+}
+
+export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: SpecialPointsPanelProps) {
   const term = useTerm();
+  const prefs = usePrefs() ?? DEFAULT_PREFS;
   const { mode, options, key: settingsKey } = useSpecialSettings();
   const [filter, setFilter] = useState<Filter>("all");
+  const [ownVarga, setOwnVarga] = useState<VargaNumber>(1);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const { latitude, longitude, tzId } = profile.birth;
   const timeKnown = chart.lagna !== null;
@@ -121,8 +145,12 @@ export function SpecialPointsPanel({ chart, profile }: ExtraPanelProps) {
 
   const current = loaded && loaded.key === key ? loaded : null;
   const data = current?.data ?? null;
-  const lagnaRashi = chart.lagna.rashi;
-  const rows = data ? data.points.filter((p) => filter === "all" || p.group === filter) : [];
+  const varga = vargaProp ?? ownVarga;
+  const methodId = prefs.vargaMethods[String(varga)];
+  const view = data ? specialPointsInVarga(data.points, chart.lagna.longitude, varga, methodId, prefs.varnadaBasis) : null;
+  const lagnaRashi = view ? view.lagnaRashi : chart.lagna.rashi;
+  const rows = view ? view.points.filter((p) => filter === "all" || p.group === filter) : [];
+  const vargaNote = methodLabel(varga, methodId);
   const names = fixedNames(options);
   const comboName = COMBO_NAME[options.comboPoint];
 
@@ -157,8 +185,29 @@ export function SpecialPointsPanel({ chart, profile }: ExtraPanelProps) {
           </select>
         </label>
         <SunriseModeSelect />
+        {vargaProp === undefined ? (
+          <label className="pill">
+            分盤：
+            <select
+              value={varga}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (isVargaNumber(n)) setOwnVarga(n);
+              }}
+            >
+              {VARGA_NUMBERS.map((n) => (
+                <option key={n} value={n}>
+                  D{n} {VARGA_INFO[n].name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <span className="spacer" />
-        <span className="muted small">本命 D1</span>
+        <span className="muted small">
+          本命 D{varga}
+          {vargaNote ? `・${vargaNote}` : ""}
+        </span>
       </div>
 
       {status}
@@ -221,6 +270,12 @@ export function SpecialPointsPanel({ chart, profile }: ExtraPanelProps) {
             的算法：上升與 Hora Lagna 各自換成數字（奇數星座從牡羊順數、偶數星座從雙魚逆數），同奇同偶相加、一奇一偶相減，再依上升的奇偶從牡羊順數或從雙魚逆數；第 n
             宮的 Varnada 是把兩者各往後移 n − 1 個星座再算一次。
           </p>
+          {varga === 1 ? null : (
+            <p>
+              目前看的是 D{varga}：每個點都是把本命 D1 的黃經換到這張分盤（星座、度數、星宿都是分盤裡的位置），宮位從上升在這張分盤的星座起算。Varnada
+              依「設定 › 日月升落與特殊點演算法 › Varnada 計算基準」處理，目前是{VARNADA_BASIS_ZH[prefs.varnadaBasis]}。
+            </p>
+          )}
           <p>
             組合點（Sphuta）是幾個黃經相加減的結果，公式見各列的提示；其中代入的是 {comboName}（與「虛星」分頁同一個數值，取土星段的哪個時刻也跟著設定走），可以在設定頁改成{" "}
             {options.comboPoint === "gulika" ? "Mandi" : "Gulika"}。Bhrigu Bindu 是 Rahu

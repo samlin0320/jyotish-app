@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 「危險日期」的篩選列：五個欄位各自多選，加上凶星凶宮，以及使用者自己存的篩選組合。
+// 行運頁的篩選列。「危險日期」是五個欄位各自多選，加上凶星凶宮；
+// 「重要日期」只有那張表有的四欄（行運星、相位、本命星、行運星狀態）。兩邊都能把篩選組合存起來。
 // 選單最上面的「整組勾選」一次把一組值全部選起來（凶星、命主星、凶宮主星、凶宮）。
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AspectGlyph, PointGlyph } from "@/components/western/Glyph";
 import {
   EMPTY_EVENT_FILTER,
   EVENT_TYPES,
   MALEFIC_TAGS,
   MAX_PRESET_NAME,
+  MOTIONS,
   isFilterActive,
   sameFilter,
   type EventFilter,
   type FilterPreset,
+  type MotionId,
 } from "@/western/eventFilters";
 import { MALEFIC_HOUSES } from "@/western/malefic";
 import { ASPECT_ANGLE, ASPECT_ZH, POINT_ZH } from "@/western/names";
@@ -31,6 +34,10 @@ function houseOption(house: number): ReactNode {
     </>
   );
 }
+
+const MOTION_ZH: Record<MotionId, string> = { direct: "順行", retrograde: "逆行" };
+
+const ASPECT_ONLY = EVENT_TYPES.filter((id) => id !== "ingress");
 
 function toggled<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
@@ -159,7 +166,10 @@ export function EventFilters({
   onDeletePreset,
   matched,
   total,
+  variant = "danger",
 }: {
+  /** danger ＝ 危險日期（含宮位、進宮、凶星凶宮）；basic ＝ 重要日期（只有表格上的四欄） */
+  variant?: "danger" | "basic";
   filter: EventFilter;
   onChange: (next: EventFilter) => void;
   movingOptions: PointId[];
@@ -175,6 +185,8 @@ export function EventFilters({
   total: number;
 }) {
   const [name, setName] = useState("");
+  const nameId = useId();
+  const basic = variant === "basic";
   const active = isFilterActive(filter);
   const alreadySaved = presets.some((p) => sameFilter(p.filter, filter));
   const patch = (part: Partial<EventFilter>) => onChange({ ...filter, ...part });
@@ -184,7 +196,7 @@ export function EventFilters({
   );
 
   return (
-    <section className="t-filters" aria-label="篩選危險日期">
+    <section className="t-filters" aria-label={basic ? "篩選重要日期" : "篩選危險日期"}>
       <div className="t-filter-bar">
         <Choice
           label="行運星"
@@ -194,7 +206,7 @@ export function EventFilters({
           render={pointLabel}
           groups={starGroups}
         />
-        {hasHouses ? (
+        {hasHouses && !basic ? (
           <Choice
             label="行運宮位"
             options={HOUSES}
@@ -206,8 +218,14 @@ export function EventFilters({
           />
         ) : null}
         <Choice
-          label="相位／進宮"
-          options={hasHouses ? EVENT_TYPES : EVENT_TYPES.filter((id) => id !== "ingress" || filter.aspects.includes(id))}
+          label={basic ? "相位" : "相位／進宮"}
+          options={
+            basic
+              ? ASPECT_ONLY
+              : hasHouses
+                ? EVENT_TYPES
+                : EVENT_TYPES.filter((id) => id !== "ingress" || filter.aspects.includes(id))
+          }
           selected={filter.aspects}
           onChange={(aspects) => patch({ aspects })}
           render={(id) =>
@@ -234,7 +252,7 @@ export function EventFilters({
           columns
           groups={starGroups}
         />
-        {hasHouses ? (
+        {hasHouses && !basic ? (
           <Choice
             label="本命宮位"
             options={HOUSES}
@@ -245,19 +263,29 @@ export function EventFilters({
             groups={houseGroups}
           />
         ) : null}
-        <Choice
-          label="凶星凶宮"
-          options={tagOptions}
-          selected={filter.malefic}
-          onChange={(malefic) => patch({ malefic })}
-          groups={[{ label: "凶星、凶宮全部", members: tagOptions }]}
-          render={(t) => (
-            <span>
-              {MALEFIC_TAG_ZH[t]}
-              <span className="muted small">　{MALEFIC_TAG_HINT_ZH[t]}</span>
-            </span>
-          )}
-        />
+        {basic ? (
+          <Choice
+            label="行運星狀態"
+            options={MOTIONS}
+            selected={filter.motion}
+            onChange={(motion) => patch({ motion })}
+            render={(m) => MOTION_ZH[m]}
+          />
+        ) : (
+          <Choice
+            label="凶星凶宮"
+            options={tagOptions}
+            selected={filter.malefic}
+            onChange={(malefic) => patch({ malefic })}
+            groups={[{ label: "凶星、凶宮全部", members: tagOptions }]}
+            render={(t) => (
+              <span>
+                {MALEFIC_TAG_ZH[t]}
+                <span className="muted small">　{MALEFIC_TAG_HINT_ZH[t]}</span>
+              </span>
+            )}
+          />
+        )}
         <button
           type="button"
           className="button compact"
@@ -305,11 +333,11 @@ export function EventFilters({
               setName("");
             }}
           >
-            <label className="sr-only" htmlFor="t-preset-name">
+            <label className="sr-only" htmlFor={nameId}>
               這組篩選的名稱
             </label>
             <input
-              id="t-preset-name"
+              id={nameId}
               type="text"
               value={name}
               maxLength={MAX_PRESET_NAME}
@@ -325,7 +353,8 @@ export function EventFilters({
 
       <p className="muted small" style={{ margin: 0 }} role="status">
         {active ? `符合 ${matched} 筆，全部 ${total} 筆。` : `共 ${total} 筆。`}
-        同一欄勾幾個是「其中之一」，不同欄是「同時符合」；「凶星凶宮」勾幾項是有其中一項標記就算。
+        同一欄勾幾個是「其中之一」，不同欄是「同時符合」
+        {basic ? "。" : "；「凶星凶宮」勾幾項是有其中一項標記就算。"}
       </p>
     </section>
   );

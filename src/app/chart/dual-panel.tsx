@@ -4,10 +4,10 @@
 // Transit：同一組時間控制，但只畫那一刻的盤（用當時的上升當第一宮），沒有內盤。
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { ChartSvg } from "@/components/ChartSvg";
 import { computeMoment, findReturn, type MomentFacts } from "@/core/moment";
-import { parseLocalDateTime, utcToLocal, zonedToUtc } from "@/core/time";
+import { offsetMinutesAt, parseLocalDateTime, utcToLocal, zonedToUtc } from "@/core/time";
 import type { ChartFacts, GrahaPosition } from "@/core/types";
 import { houseFrom } from "@/core/zodiac";
 import {
@@ -25,6 +25,7 @@ import {
 import { loadEphemeris } from "@/lib/ephemerisClient";
 import { formatCoordinate, formatDateTime, formatOffset } from "@/lib/format";
 import { RASHI_ZH } from "@/lib/names";
+import { PLACES, placeLabel } from "@/lib/places";
 import type { ChartStyle, Prefs, Profile } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree } from "./extra/shared";
 
@@ -143,6 +144,18 @@ function toInputValue(utc: number, tzId: string): string {
   return `${String(t.year).padStart(4, "0")}-${pad(t.month)}-${pad(t.day)}T${pad(t.hour)}:${pad(t.minute)}`;
 }
 
+/**
+ * 「運」那一刻用的地點：birth ＝ 出生地；數字 ＝ 內建地點清單的序號；custom ＝ 自己輸入的經緯度。
+ * 內建地點用它自己的時區顯示時間，其餘用出生地的時區。
+ */
+type PlaceChoice = { kind: "birth" } | { kind: "listed"; index: number } | { kind: "custom"; latitude: number; longitude: number };
+
+const PLACE_REGIONS = [...new Set(PLACES.map((p) => p.region))];
+
+function validCoordinate(value: number, limit: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= limit;
+}
+
 interface Result {
   key: string;
   moment?: MomentFacts;
@@ -168,20 +181,52 @@ export function DualPanel({
   const [at, setAt] = useState(() => Date.now());
   const [step, setStep] = useState<StepUnit>(DEFAULT_STEP[mode]);
   const [result, setResult] = useState<Result | null>(null);
+  const [place, setPlace] = useState<PlaceChoice>({ kind: "birth" });
+  // 自訂經緯度輸入中的文字；合法才會套用到盤上
+  const [latText, setLatText] = useState("");
+  const [lonText, setLonText] = useState("");
 
-  const tzId = profile.birth.tzId;
-  const { latitude, longitude } = profile.birth;
-  const { ayanamsa, node, positions, zodiac } = chart.meta;
+  const listed = place.kind === "listed" ? PLACES[place.index] : null;
+  const tzId = listed ? listed.tzId : profile.birth.tzId;
+  const latitude = listed ? listed.latitude : place.kind === "custom" ? place.latitude : profile.birth.latitude;
+  const longitude = listed ? listed.longitude : place.kind === "custom" ? place.longitude : profile.birth.longitude;
+  const placeName = listed ? placeLabel(listed) : place.kind === "custom" ? "自訂經緯度" : profile.placeName || "出生地";
+  const latInvalid = place.kind === "custom" && (latText.trim() === "" || !validCoordinate(Number(latText), 90));
+  const lonInvalid = place.kind === "custom" && (lonText.trim() === "" || !validCoordinate(Number(lonText), 180));
+  const customInvalid = latInvalid || lonInvalid;
+  const coordinateErrorId = useId();
+
+  const choosePlace = (value: string) => {
+    if (value === "birth") setPlace({ kind: "birth" });
+    else if (value === "custom") {
+      // 從目前的地點開始改，不用從頭輸入
+      setLatText(latitude.toFixed(4));
+      setLonText(longitude.toFixed(4));
+      setPlace({ kind: "custom", latitude, longitude });
+    } else setPlace({ kind: "listed", index: Number(value) });
+  };
+  const editCoordinate = (which: "lat" | "lon", text: string) => {
+    const nextLat = which === "lat" ? text : latText;
+    const nextLon = which === "lon" ? text : lonText;
+    if (which === "lat") setLatText(text);
+    else setLonText(text);
+    const lat = Number(nextLat);
+    const lon = Number(nextLon);
+    if (nextLat.trim() !== "" && nextLon.trim() !== "" && validCoordinate(lat, 90) && validCoordinate(lon, 180)) {
+      setPlace({ kind: "custom", latitude: lat, longitude: lon });
+    }
+  };
+  const { ayanamsa, customAyanamsa, node, positions, zodiac } = chart.meta;
   const natalSun = chart.grahas.find((g) => g.id === "sun")!.longitude;
   const natalMoon = chart.grahas.find((g) => g.id === "moon")!.longitude;
-  const key = `${mode}:${at}:${chart.meta.utc}:${ayanamsa}:${node}:${positions}:${zodiac}:${latitude}:${longitude}`;
+  const key = `${mode}:${at}:${chart.meta.utc}:${ayanamsa}:${customAyanamsa ?? ""}:${node}:${positions}:${zodiac}:${latitude}:${longitude}`;
 
   useEffect(() => {
     let cancelled = false;
     loadEphemeris()
       .then((eph) => {
         if (cancelled) return;
-        const settings = { ayanamsa, node, positions, zodiac };
+        const settings = { ayanamsa, customAyanamsa, node, positions, zodiac };
         const utc =
           mode === "gochara" || mode === "transit" ? at : findReturn(mode === "solar" ? "sun" : "moon", mode === "solar" ? natalSun : natalMoon, at, settings, eph);
         setResult({ key, moment: computeMoment(utc, latitude, longitude, settings, eph) });
@@ -192,7 +237,7 @@ export function DualPanel({
     return () => {
       cancelled = true;
     };
-  }, [key, mode, at, ayanamsa, node, positions, zodiac, latitude, longitude, natalSun, natalMoon]);
+  }, [key, mode, at, ayanamsa, customAyanamsa, node, positions, zodiac, latitude, longitude, natalSun, natalMoon]);
 
   const term = prefs.termDisplay;
   const name = MODE_NAME[mode];
@@ -214,7 +259,7 @@ export function DualPanel({
         sub: prefs.chartDegrees ? item.sub : undefined,
       }))
     : [];
-  const offset = formatOffset(chart.meta.utcOffsetMinutes);
+  const offset = formatOffset(offsetMinutesAt(at, tzId));
 
   return (
     <div className="stack">
@@ -254,7 +299,7 @@ export function DualPanel({
             <span className="dual-tag">運</span>
             <input
               type="datetime-local"
-              aria-label="運的時間（出生地時區）"
+              aria-label={listed ? `運的時間（${placeName}的時區）` : "運的時間（出生地時區）"}
               value={toInputValue(at, tzId)}
               onChange={(e) => {
                 if (!e.target.value) return;
@@ -277,10 +322,72 @@ export function DualPanel({
           </button>
         </div>
         <div className="time-adjust-row dual-place">
-          <span>地點：{profile.placeName || "出生地"}</span>
+          <label className="dual-place-pick">
+            地點
+            <select
+              value={place.kind === "listed" ? String(place.index) : place.kind}
+              onChange={(e) => choosePlace(e.target.value)}
+            >
+              <option value="birth">出生地{profile.placeName ? `（${profile.placeName}）` : ""}</option>
+              {PLACE_REGIONS.map((region) => (
+                <optgroup key={region} label={region}>
+                  {PLACES.map((p, index) =>
+                    p.region === region ? (
+                      <option key={`${p.zh}-${p.en}`} value={index}>
+                        {p.zh}
+                      </option>
+                    ) : null,
+                  )}
+                </optgroup>
+              ))}
+              <option value="custom">自訂經緯度…</option>
+            </select>
+          </label>
+          {place.kind === "custom" ? (
+            <>
+              <label className="dual-place-pick">
+                緯度
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.0001"
+                  min={-90}
+                  max={90}
+                  value={latText}
+                  aria-invalid={latInvalid}
+                  aria-describedby={latInvalid ? coordinateErrorId : undefined}
+                  onChange={(e) => editCoordinate("lat", e.target.value)}
+                />
+              </label>
+              <label className="dual-place-pick">
+                經度
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.0001"
+                  min={-180}
+                  max={180}
+                  value={lonText}
+                  aria-invalid={lonInvalid}
+                  aria-describedby={lonInvalid ? coordinateErrorId : undefined}
+                  onChange={(e) => editCoordinate("lon", e.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
           <span>{formatCoordinate(latitude, longitude)}</span>
           <span>時區 {offset}</span>
         </div>
+        {customInvalid ? (
+          <p id={coordinateErrorId} className="error-box small" role="alert" style={{ margin: 0 }}>
+            緯度要在 -90 到 90 之間（南緯為負），經度要在 -180 到 180 之間（西經為負）。盤面先沿用上一個合法的經緯度。
+          </p>
+        ) : null}
+        {place.kind === "custom" ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            自訂經緯度時，時間仍以出生地的時區顯示。
+          </p>
+        ) : null}
         {single ? null : (
           <div className="time-adjust-row dual-place">
             <span>
@@ -342,12 +449,12 @@ export function DualPanel({
       )}
       <p className="muted small">
         {single
-          ? "Transit：「運」那個時刻天上的星，地點用出生地，宮位從當時的上升起算（和本命盤無關）。要看行運落在本命的第幾宮，請看 Gochara。"
+          ? "Transit：「運」那個時刻天上的星，宮位從當時、所選地點的上升起算（和本命盤無關）。地點預設是出生地，可以在上方改。要看行運落在本命的第幾宮，請看 Gochara。"
           : mode === "gochara"
-          ? "外圈是「運」那個時刻天上的星與當時出生地的上升，放在內盤相同星座的外側。"
+          ? "外圈是「運」那個時刻天上的星與當時所選地點的上升，放在內盤相同星座的外側。地點預設是出生地，可以在上方改。"
           : mode === "solar"
-            ? "日返：太陽回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（每年生日前後一次）。地點用出生地。"
-            : "月返：月亮回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（大約每 27 天一次）。地點用出生地。"}
+            ? "日返：太陽回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（每年生日前後一次）。上升依上方所選的地點計算，預設是出生地。"
+            : "月返：月亮回到本命位置的那一刻起的盤，用的是「運」那個時刻之前最近的一次（大約每 27 天一次）。上升依上方所選的地點計算，預設是出生地。"}
         {single ? "" : chart.lagna ? "內盤宮位從本命上升的星座起算。" : "出生時間不明，內盤宮位從本命月亮的星座起算。"}
       </p>
     </div>

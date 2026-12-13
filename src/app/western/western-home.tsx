@@ -4,6 +4,10 @@
 
 import Link from "next/link";
 import { useProfiles, type Profile } from "@/lib/storage";
+import { ADVANCED_KINDS, CHART_KINDS, chartKindHref } from "@/western/kinds/registry";
+
+// 命盤卡片本身就是本命盤的入口，所以連結列只列其餘盤種。
+const OTHER_KINDS = CHART_KINDS.filter((k) => k.id !== "natal");
 
 function birthLine(p: Profile): string {
   const [date, time] = p.birth.localDateTime.split("T");
@@ -73,10 +77,18 @@ export function WesternHome() {
               </Link>
             </div>
             <p className="row small" aria-label="其他西洋盤種">
-              <Link href={`/western/transit?id=${encodeURIComponent(p.id)}`}>行運與推運</Link>
-              <Link href={`/western/return?id=${encodeURIComponent(p.id)}`}>返照盤</Link>
-              <Link href={`/western/synastry?a=${encodeURIComponent(p.id)}`}>合盤</Link>
-              <Link href={`/western/techniques?id=${encodeURIComponent(p.id)}`}>古典技法</Link>
+              {OTHER_KINDS.map((kind) => (
+                <Link key={kind.id} href={chartKindHref(kind, p.id)} title={kind.hint}>
+                  {kind.label}
+                </Link>
+              ))}
+            </p>
+            <p className="row small muted" aria-label="進階盤種">
+              {ADVANCED_KINDS.map((kind) => (
+                <Link key={kind.id} href={chartKindHref(kind, p.id)} title={kind.hint}>
+                  {kind.label}
+                </Link>
+              ))}
             </p>
           </li>
         ))}

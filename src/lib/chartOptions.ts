@@ -12,6 +12,7 @@ export function chartSettings(prefs: Prefs | null): ChartSettings {
   const p = prefs ?? DEFAULT_PREFS;
   return {
     ayanamsa: p.ayanamsa,
+    ...(p.ayanamsa === "custom" ? { customAyanamsa: p.customAyanamsa } : {}),
     node: p.node,
     dashaYearDays: p.dashaYearDays,
     positions: p.positions,
@@ -22,7 +23,7 @@ export function chartSettings(prefs: Prefs | null): ChartSettings {
 /** 這些值有任何一個變了就要重算整張盤 */
 export function chartSettingsKey(prefs: Prefs | null): string {
   const s = chartSettings(prefs);
-  return [s.ayanamsa, s.node, s.dashaYearDays, s.positions, s.zodiac].join(":");
+  return [s.ayanamsa, s.customAyanamsa ?? "", s.node, s.dashaYearDays, s.positions, s.zodiac].join(":");
 }
 
 export interface BhavaView {

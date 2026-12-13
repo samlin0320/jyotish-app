@@ -101,6 +101,29 @@ const inSolarHalf = (rashi: number) => rashi >= 4 && rashi <= 9;
 /** Jagannatha：本座與第七座一個在太陽半邊、一個在月亮半邊；太陽的 Hora 落在太陽半邊那個，月亮的 Hora 落在另一個 */
 const jagannathaHora: Rule = (rashi, part) => (isSunHora(rashi, part) === inSolarHalf(rashi) ? rashi : rashi + 6);
 
+// Raman 與 Niranjan 這兩組 Hora 沒有找到公開的文字規則；下面的排法是由通行軟體在這兩個選項下
+// 排出來的結果歸納的，再用不同的盤逐點核對過（與上面依文獻寫的排法出處不同，特此註明）。
+
+/**
+ * 「來源星座座主的晝夜座」：先由 source 決定來源星座，取它的座主；
+ * 太陽的 Hora 落在那顆星的晝座，月亮的 Hora 落在夜座。
+ * 座主是日或月（來源是獅子或巨蟹）時：luminariesAsPair 為 false 就直接落在來源星座；
+ * 為 true（SJC Hybrid）就把日月當成一對，太陽的 Hora 落在獅子、月亮的 Hora 落在巨蟹。
+ */
+const lordHora =
+  (source: Rule, luminariesAsPair: boolean): Rule =>
+  (rashi, part) => {
+    const from = mod12(source(rashi, part));
+    if (!luminariesAsPair && (from === 3 || from === 4)) return from;
+    return isSunHora(rashi, part) ? LORD_DAY_SIGN[from] : LORD_NIGHT_SIGN[from];
+  };
+
+/** Raman：前半的來源是本座，後半的來源是第十一座 */
+const ramanSource: Rule = (rashi, part) => rashi + part * 10;
+
+/** Niranjan：奇數星座前半的來源是第三座、後半是第八座；偶數星座前半是第二座、後半是第七座 */
+const niranjanSource: Rule = (rashi, part) => rashi + (isOdd(rashi) ? 2 : 1) + part * 5;
+
 // ───────────────────────── D9 ─────────────────────────
 
 // Kalachakra：月宿每三個一組（12 個 pada），第 1、3、5… 組（Savya）照一般順序；
@@ -214,6 +237,30 @@ const ALTERNATIVES: Partial<Record<VargaNumber, MethodDef[]>> = {
       label: "Labha Mandooka 1/11",
       note: "前半落在本座，後半落在第十一座",
       position: equal(2, horaPair(10)),
+    },
+    {
+      id: "raman",
+      label: "Raman",
+      note: "前半取本座座主、後半取第十一座座主；太陽的 Hora 落在那顆星的晝座、月亮的 Hora 落在夜座（座主是日或月時落在獅子／巨蟹本身）",
+      position: equal(2, lordHora(ramanSource, false)),
+    },
+    {
+      id: "raman-sjc",
+      label: "Raman-SJC Hybrid",
+      note: "與 Raman 相同，但座主是日或月時也分晝夜：太陽的 Hora 落在獅子、月亮的 Hora 落在巨蟹",
+      position: equal(2, lordHora(ramanSource, true)),
+    },
+    {
+      id: "niranjan",
+      label: "Niranjan",
+      note: "奇數星座前半取第三座座主、後半取第八座座主；偶數星座前半取第二座、後半取第七座；太陽的 Hora 落在那顆星的晝座、月亮的 Hora 落在夜座（座主是日或月時落在獅子／巨蟹本身）",
+      position: equal(2, lordHora(niranjanSource, false)),
+    },
+    {
+      id: "niranjan-sjc",
+      label: "Niranjan-SJC Hybrid",
+      note: "與 Niranjan 相同，但座主是日或月時也分晝夜：太陽的 Hora 落在獅子、月亮的 Hora 落在巨蟹",
+      position: equal(2, lordHora(niranjanSource, true)),
     },
   ],
   3: [

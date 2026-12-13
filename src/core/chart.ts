@@ -87,7 +87,11 @@ export function computeChart(birth: BirthInput, settings: ChartSettings, eph: Ep
   if (zoned.dstIgnored) warnings.push("dst_ignored");
 
   const jd = utcToJulianDay(zoned.utc);
-  const skyOptions = { positions: settings.positions ?? "apparent", zodiac: settings.zodiac ?? "sidereal" } as const;
+  const skyOptions = {
+    positions: settings.positions ?? "apparent",
+    zodiac: settings.zodiac ?? "sidereal",
+    customAyanamsa: settings.customAyanamsa,
+  } as const;
   const sky = eph.sky(jd, settings.ayanamsa, settings.node, skyOptions);
 
   let lagna: LagnaPosition | null = null;
@@ -122,6 +126,7 @@ export function computeChart(birth: BirthInput, settings: ChartSettings, eph: Ep
       degree,
       house: lagna ? houseFrom(lagna.rashi, rashi) : null,
       speed: state.speed,
+      latitude: state.latitude,
       retrograde,
       combust: isCombust(id, state.longitude, sunLongitude, retrograde),
       dignity: dignityOf(id, rashi, degree),
@@ -158,6 +163,8 @@ export function computeChart(birth: BirthInput, settings: ChartSettings, eph: Ep
       longitude: state.longitude,
       rashi: rashiOf(state.longitude),
       degree: degreeInRashi(state.longitude),
+      speed: state.speed,
+      latitude: state.latitude,
       retrograde: state.speed < 0,
       nakshatra: nakshatraOf(state.longitude),
     };
@@ -177,6 +184,7 @@ export function computeChart(birth: BirthInput, settings: ChartSettings, eph: Ep
       ephemeris: eph.name,
       ephemerisVersion: eph.version,
       ayanamsa: settings.ayanamsa,
+      ...(settings.ayanamsa === "custom" ? { customAyanamsa: settings.customAyanamsa } : {}),
       ayanamsaValue: sky.ayanamsaMean,
       ayanamsaApplied: sky.ayanamsaApplied,
       dashaYearDays,
@@ -203,6 +211,7 @@ export function computeTransit(natal: ChartFacts, atUtc: number, eph: Ephemeris)
   const sky = eph.sky(utcToJulianDay(atUtc), natal.meta.ayanamsa, natal.meta.node, {
     positions: natal.meta.positions,
     zodiac: natal.meta.zodiac,
+    customAyanamsa: natal.meta.customAyanamsa,
   });
   const natalMoon = natal.grahas.find((g) => g.id === "moon")!;
   return {

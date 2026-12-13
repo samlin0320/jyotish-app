@@ -11,10 +11,11 @@ import {
   SwissEphemeris,
 } from "@swisseph/browser";
 import type { BodyState, Ephemeris, SkyOptions, SkyState } from "./ephemeris";
-import type { AyanamsaId, GrahaId, NodeType, OuterPlanetId, QuadrantHouseSystem } from "./types";
+import { customAyanamsaValue, ownAyanamsa, type OwnAyanamsa } from "./ownAyanamsa";
+import type { AyanamsaId, GrahaId, NodeType, OuterPlanetId, OwnAyanamsaId, QuadrantHouseSystem } from "./types";
 import { norm360 } from "./zodiac";
 
-const SIDEREAL_MODE: Record<AyanamsaId, number> = {
+const SIDEREAL_MODE: Record<Exclude<AyanamsaId, OwnAyanamsaId | "custom">, number> = {
   lahiri: SiderealMode.Lahiri,
   trueCitra: SiderealMode.TrueCitra,
   galacticCenterGilBrand: SiderealMode.GalacticCenterGilBrand,
@@ -32,6 +33,11 @@ const SIDEREAL_MODE: Record<AyanamsaId, number> = {
 };
 
 const TROPICAL = CalculationFlag.MoshierEphemeris | CalculationFlag.Speed;
+
+/** 把回歸黃道的位置換成恆星黃道：扣掉本程式自己算的歲差 */
+function shifted(state: BodyState, own: OwnAyanamsa): BodyState {
+  return { longitude: norm360(state.longitude - own.value), latitude: state.latitude, speed: state.speed - own.ratePerDay };
+}
 
 /** 依設定組出計算旗標：恆星或回歸黃道、視位置或真實位置 */
 function flagsFor(options: SkyOptions = {}): number {
@@ -85,6 +91,16 @@ export async function createSwissEphemeris(options: SwissOptions = {}): Promise<
   }
   const version = swe.version();
 
+  /**
+   * 告訴星曆程式庫用哪一種歲差。自訂：使用者自訂模式，參考時刻取要算的這一刻，
+   * 所以平均歲差就是輸入的度數，實際扣掉的量是它加上當時的章動。SSS 由本程式自己扣，不用設定。
+   */
+  function selectAyanamsa(ayanamsa: AyanamsaId, jd: number, options: SkyOptions): void {
+    if (ayanamsa === "sss") return;
+    if (ayanamsa === "custom") swe.setSiderealMode(SiderealMode.UserDefined, jd, customAyanamsaValue(options.customAyanamsa));
+    else swe.setSiderealMode(SIDEREAL_MODE[ayanamsa]);
+  }
+
   function body(jd: number, target: number, flags: number): BodyState {
     const p = swe.calculatePosition(jd, target, flags);
     return { longitude: norm360(p.longitude), latitude: p.latitude, speed: p.longitudeSpeed };
@@ -103,12 +119,15 @@ export async function createSwissEphemeris(options: SwissOptions = {}): Promise<
     name: "swisseph-moshier",
     version,
     sky(jd: number, ayanamsa: AyanamsaId, node: NodeType, options: SkyOptions = {}): SkyState {
-      swe.setSiderealMode(SIDEREAL_MODE[ayanamsa]);
-      const flags = flagsFor(options);
       const tropical = options.zodiac === "tropical";
+      // 自己算的歲差：先取回歸黃道的位置，再扣掉歲差
+      const own = tropical ? null : ownAyanamsa(ayanamsa, jd);
+      selectAyanamsa(ayanamsa, jd, options);
+      const flags = flagsFor(own ? { ...options, zodiac: "tropical" } : options);
+      const at = (target: number) => (own ? shifted(body(jd, target, flags), own) : body(jd, target, flags));
       const bodies = {} as Record<GrahaId, BodyState>;
-      for (const [id, target] of SEVEN_BODIES) bodies[id] = body(jd, target, flags);
-      const rahu = body(jd, node === "true" ? LunarPoint.TrueNode : LunarPoint.MeanNode, flags);
+      for (const [id, target] of SEVEN_BODIES) bodies[id] = at(target);
+      const rahu = at(node === "true" ? LunarPoint.TrueNode : LunarPoint.MeanNode);
       bodies.rahu = rahu;
       bodies.ketu = {
         longitude: norm360(rahu.longitude + 180),
@@ -116,6 +135,7 @@ export async function createSwissEphemeris(options: SwissOptions = {}): Promise<
         speed: rahu.speed,
       };
       if (tropical) return { bodies, ayanamsaMean: 0, ayanamsaApplied: 0 };
+      if (own) return { bodies, ayanamsaMean: own.value, ayanamsaApplied: own.value };
       // 歲差一律用視位置來量，真實位置時扣掉的量才會和視位置時相同
       const sunTropical = body(jd, Planet.Sun, TROPICAL);
       const sunSidereal = options.positions === "true" ? body(jd, Planet.Sun, flagsFor({})) : bodies.sun;
@@ -126,10 +146,11 @@ export async function createSwissEphemeris(options: SwissOptions = {}): Promise<
       };
     },
     outerPlanets(jd: number, ayanamsa: AyanamsaId, options: SkyOptions = {}) {
-      swe.setSiderealMode(SIDEREAL_MODE[ayanamsa]);
-      const flags = flagsFor(options);
+      const own = options.zodiac === "tropical" ? null : ownAyanamsa(ayanamsa, jd);
+      selectAyanamsa(ayanamsa, jd, options);
+      const flags = flagsFor(own ? { ...options, zodiac: "tropical" } : options);
       const out = {} as Record<OuterPlanetId, BodyState>;
-      for (const [id, target] of OUTER_BODIES) out[id] = body(jd, target, flags);
+      for (const [id, target] of OUTER_BODIES) out[id] = own ? shifted(body(jd, target, flags), own) : body(jd, target, flags);
       return out;
     },
     houseCuspsTropical(jd: number, latitude: number, longitude: number, system: QuadrantHouseSystem): number[] | null {

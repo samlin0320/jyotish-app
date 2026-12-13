@@ -121,8 +121,8 @@ export function PairPanel({
   const partner = others.find((p) => p.id === partnerId) ?? others[0] ?? null;
   const [result, setResult] = useState<Result | null>(null);
 
-  const { ayanamsa, node, dashaYearDays, positions, zodiac } = chart.meta;
-  const key = partner ? `${partner.id}:${partner.updatedAt}:${chart.meta.utc}:${ayanamsa}:${node}:${positions}:${zodiac}` : null;
+  const { ayanamsa, customAyanamsa, node, dashaYearDays, positions, zodiac } = chart.meta;
+  const key = partner ? `${partner.id}:${partner.updatedAt}:${chart.meta.utc}:${ayanamsa}:${customAyanamsa ?? ""}:${node}:${positions}:${zodiac}` : null;
   const selfBirth = profile.birth;
 
   useEffect(() => {
@@ -131,7 +131,7 @@ export function PairPanel({
     loadEphemeris()
       .then((eph) => {
         if (cancelled) return;
-        const other = computeChart(partner.birth, { ayanamsa, node, dashaYearDays, positions, zodiac }, eph);
+        const other = computeChart(partner.birth, { ayanamsa, customAyanamsa, node, dashaYearDays, positions, zodiac }, eph);
         const davison = davisonChart(
           {
             utc: chart.meta.utc,
@@ -145,7 +145,7 @@ export function PairPanel({
             longitude: partner.birth.longitude,
             timeKnown: partner.birth.timePrecision !== "unknown",
           },
-          { ayanamsa, node },
+          { ayanamsa, customAyanamsa, node, positions, zodiac },
           eph,
         );
         setResult({ key, partner: other, davison });
@@ -156,7 +156,7 @@ export function PairPanel({
     return () => {
       cancelled = true;
     };
-  }, [partner, key, chart.meta.utc, ayanamsa, node, dashaYearDays, positions, zodiac, selfBirth]);
+  }, [partner, key, chart.meta.utc, ayanamsa, customAyanamsa, node, dashaYearDays, positions, zodiac, selfBirth]);
 
   const name = PAIR_NAME[mode];
   if (profiles === null) return <p className="muted">讀取中…</p>;

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Vimshottari 以外的 Dasha 體系，以及「起點」選項（改用上升點或其他行星所在的宿起算）。
+// 依命盤配置排星座的五種（Narayana、Sudasa、Lagna Kendradi、Drig、Chara）算法在 rashiDasha.ts，這裡只負責接進同一個入口。
 //
-// 這裡收的都是以宿（Nakshatra）起算的體系：運主為行星的十種，以及運主為星座的 Kalachakra
+// 這個檔案自己算的都是以宿（Nakshatra）起算的體系：運主為行星的十種，以及運主為星座的 Kalachakra
 // （在檔案後段）。規則出自《Brihat Parashara Hora Shastra》的 Dasha 章：行星運的每個體系規定
 // 運主的順序與年數、從哪一宿數到起點所在的宿、除以運主數取餘數。
 // 各家軟體在三件事上做法不一，這裡的選擇如下（每個體系的設定見 SCHEMES）：
@@ -13,6 +14,7 @@
 // 一個循環不到 80 年的體系會重複循環到涵蓋 80 年以上（36 年的排三次、60 年與 72 年的排兩次）。
 import { DAY_MS, NAKSHATRA_SPAN, VIMSHOTTARI_ORDER, VIMSHOTTARI_TOTAL, VIMSHOTTARI_YEARS } from "./constants";
 import { vimshottari } from "./dasha";
+import { RASHI_DASHA_IDS, RASHI_DASHA_NAMES, rashiDashaPlan, type RashiDashaId, type RashiDashaPlan } from "./rashiDasha";
 import type { ChartFacts, DashaPeriod, GrahaId } from "./types";
 import { norm360 } from "./zodiac";
 
@@ -32,6 +34,7 @@ export const DASHA_SYSTEM_IDS = [
   "shashtihayani",
   "shatabdika",
   "chaturashitiSama",
+  ...RASHI_DASHA_IDS,
 ] as const;
 export type DashaSystemId = (typeof DASHA_SYSTEM_IDS)[number];
 
@@ -42,8 +45,10 @@ export interface DashaSystemInfo {
   lordKind: DashaLordKind;
   /** 一個完整循環的年數；Kalachakra 每個 pada 的總年數不同（83 到 100），為 null */
   totalYears: number | null;
-  /** 「起點」選項對這個體系是否有作用 */
+  /** 「起點」選項對這個體系是否有作用；依命盤配置排星座的五種固定從上升點（或 Sree Lagna）起算，不看起點 */
   usesStartPoint: boolean;
+  /** 最多有幾層；沒有上限的是 null。依命盤配置排星座的五種只有主運與次運兩層 */
+  maxLevels: number | null;
 }
 
 export const DASHA_START_POINTS = [
@@ -75,11 +80,24 @@ export interface RashiDashaPeriod {
   rashis: readonly number[];
   /** 這一段在 rashis 裡的位置；lord 等於 rashis[position] */
   position: number;
+  /** 下一層的星座順序由命盤配置決定時（Narayana 等五種的主運），記在這裡；其餘沒有這個欄位 */
+  subRashis?: readonly number[];
 }
 
 export type DashaResult =
   | { system: DashaSystemId; lordKind: "graha"; start: DashaStartPoint; yearDays: number; periods: DashaPeriod[] }
-  | { system: DashaSystemId; lordKind: "rashi"; start: DashaStartPoint; yearDays: number; periods: RashiDashaPeriod[] };
+  | {
+      system: DashaSystemId;
+      lordKind: "rashi";
+      start: DashaStartPoint;
+      yearDays: number;
+      periods: RashiDashaPeriod[];
+      /**
+       * Narayana 等五種才有：Vrischika（7）或 Kumbha（10）的兩顆主星依規則分不出強弱、
+       * 改用原本的主星（Mangal、Shani）排出來時，列出是哪幾個星座；沒有這種情形是空陣列
+       */
+      tiedCoLords?: readonly number[];
+    };
 
 /** Yogini Dasha 八位 Yogini 的名稱，以其對應的行星為鍵 */
 export const YOGINI_NAMES: Partial<Record<GrahaId, string>> = {
@@ -147,7 +165,8 @@ function byGroups(fromNakshatra: number, sizes: readonly number[]): (longitude: 
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
-type GrahaSystemId = Exclude<DashaSystemId, "vimshottari" | "kalachakra">;
+type GrahaSystemId = Exclude<DashaSystemId, "vimshottari" | "kalachakra" | RashiDashaId>;
+const isRashiDashaId = (id: DashaSystemId): id is RashiDashaId => (RASHI_DASHA_IDS as readonly string[]).includes(id);
 
 // 宿的序號（0 起算）：Ashwini 0、Ardra 5、Pushya 7、Swati 14、Anuradha 16、Mula 18、Shravana 21、Revati 26
 const SCHEMES: Record<GrahaSystemId, GrahaScheme> = {
@@ -252,9 +271,13 @@ const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 /** 可以選的體系。順序即選單順序 */
 export const DASHA_SYSTEMS: readonly DashaSystemInfo[] = DASHA_SYSTEM_IDS.map((id): DashaSystemInfo => {
-  if (id === "vimshottari") return { id, name: "Vimshottari", lordKind: "graha", totalYears: 120, usesStartPoint: true };
-  if (id === "kalachakra") return { id, name: "Kalachakra", lordKind: "rashi", totalYears: null, usesStartPoint: true };
-  return { id, name: SCHEMES[id].name, lordKind: "graha", totalYears: sum(SCHEMES[id].years), usesStartPoint: true };
+  const shared = { id, usesStartPoint: true, maxLevels: null };
+  if (id === "vimshottari") return { ...shared, name: "Vimshottari", lordKind: "graha", totalYears: 120 };
+  if (id === "kalachakra") return { ...shared, name: "Kalachakra", lordKind: "rashi", totalYears: null };
+  if (isRashiDashaId(id)) {
+    return { id, name: RASHI_DASHA_NAMES[id], lordKind: "rashi", totalYears: null, usesStartPoint: false, maxLevels: 2 };
+  }
+  return { ...shared, name: SCHEMES[id].name, lordKind: "graha", totalYears: sum(SCHEMES[id].years) };
 });
 
 export function dashaSystemInfo(id: DashaSystemId): DashaSystemInfo {
@@ -414,15 +437,49 @@ function kalachakra(longitude: number, birthUtc: number, levels: number, yearDay
   return periods;
 }
 
+/** 把一個主運平均分成十二個次運，星座順序照 subRashis */
+function equalSubPeriods(period: RashiDashaPeriod): RashiDashaPeriod[] {
+  const rashis = period.subRashis;
+  if (!rashis) return [];
+  const part = (period.end - period.start) / rashis.length;
+  return rashis.map((lord, position) => ({
+    lord,
+    level: period.level + 1,
+    start: period.start + part * position,
+    // 最後一段的結束時間直接取上層的結束時間，避免浮點誤差造成空隙
+    end: position === rashis.length - 1 ? period.end : period.start + part * (position + 1),
+    children: [],
+    rashis,
+    position,
+  }));
+}
+
+/** Narayana 等五種：兩輪主運，levels 為 2 以上時帶出次運 */
+function rashiDasha(plan: RashiDashaPlan, levels: number): RashiDashaPeriod[] {
+  return plan.spans.map((span) => {
+    const main: RashiDashaPeriod = {
+      lord: span.rashi,
+      level: 1,
+      start: span.start,
+      end: span.end,
+      children: [],
+      rashis: plan.order,
+      position: plan.order.indexOf(span.rashi),
+      subRashis: span.subRashis,
+    };
+    return levels >= 2 ? { ...main, children: equalSubPeriods(main) } : main;
+  });
+}
+
 /**
  * 依指定的體系與起點算出 Dasha。
  * @param facts 命盤事實
  * @param system 體系
- * @param start 起點；預設月亮
+ * @param start 起點；預設月亮。Narayana 等五種不看這個參數（見 DashaSystemInfo.usesStartPoint）
  * @param yearDays 一年算幾天；預設用命盤的設定
- * @param levels 展開層數（1 = 只有主運）
+ * @param levels 展開層數（1 = 只有主運）；超過該體系的層數上限時只算到上限
  * @returns 從起算時刻所在的那一段開始（它的 start 早於出生時刻）；
- *          起點選上升而出生時間不明時回傳 null
+ *          起點選上升而出生時間不明時回傳 null；Narayana 等五種在出生時間不明時一律回傳 null
  */
 export function computeDasha(
   facts: ChartFacts,
@@ -431,6 +488,12 @@ export function computeDasha(
   yearDays: number = facts.meta.dashaYearDays,
   levels = 3,
 ): DashaResult | null {
+  if (isRashiDashaId(system)) {
+    const plan = rashiDashaPlan(facts, system, yearDays);
+    if (!plan) return null;
+    const periods = rashiDasha(plan, levels);
+    return { system, lordKind: "rashi", start, yearDays, periods, tiedCoLords: plan.tiedCoLords };
+  }
   const longitude = dashaStartLongitude(facts, start);
   if (longitude === null) return null;
   const birthUtc = facts.meta.utc;
@@ -520,9 +583,10 @@ export function dashaChildren(
   const level = period.level;
   if ("rashis" in period) {
     if (result.lordKind !== "rashi") return [];
+    if (isRashiDashaId(result.system)) return equalSubPeriods(period);
     return kalachakraSubdivide(period.rashis, period.position, period.start, period.end, level, level + 1).children;
   }
-  if (result.lordKind !== "graha" || result.system === "kalachakra") return [];
+  if (result.lordKind !== "graha" || result.system === "kalachakra" || isRashiDashaId(result.system)) return [];
   if (result.system === "vimshottari") return vimshottariChildren(result, period);
   const scheme = SCHEMES[result.system];
   const lordIndex = scheme.order.indexOf(period.lord);

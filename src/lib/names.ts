@@ -6,6 +6,7 @@ export const AYANAMSA_LABEL: Record<AyanamsaId, string> = {
   lahiri: "Traditional Lahiri",
   trueCitra: "True Lahiri / Chitrapaksha",
   galacticCenterGilBrand: "Galactic Center (Gil Brand)",
+  sss: "Sri Surya Siddhanta (SSS)",
   galacticEquatorMidMula: "Galactic Equator mid-Mula",
   trueRevati: "True Revati",
   truePushya: "True Pushya / Pushyapaksha",
@@ -17,6 +18,7 @@ export const AYANAMSA_LABEL: Record<AyanamsaId, string> = {
   djwhalKhul: "Djwhal Khul",
   yukteshwar: "Yukteshwar",
   jnBhasin: "JN Bhasin",
+  custom: "自訂",
 };
 
 export const GRAHA_ZH: Record<GrahaId, string> = {

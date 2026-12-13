@@ -5,6 +5,8 @@ import type { AyanamsaId, GrahaId, NodeType, OuterPlanetId, PositionMode, Quadra
 export interface SkyOptions {
   positions?: PositionMode;
   zodiac?: ZodiacMode;
+  /** 歲差選「自訂」時扣掉的度數 */
+  customAyanamsa?: number;
 }
 
 export interface BodyState {

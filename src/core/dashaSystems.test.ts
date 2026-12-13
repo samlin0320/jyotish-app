@@ -19,6 +19,7 @@ import {
   type DashaSystemId,
   type RashiDashaPeriod,
 } from "./dashaSystems";
+import type { RashiDashaId } from "./rashiDasha";
 import type { ChartFacts, DashaPeriod, GrahaId } from "./types";
 
 const YEAR_DAYS = 360;
@@ -28,10 +29,16 @@ const PADA = NAKSHATRA_SPAN / 4;
 
 /** 虛構的命盤：只填 Dasha 會用到的欄位 */
 function fakeFacts(longitudes: Partial<Record<GrahaId, number>>, lagna: number | null = 100): ChartFacts {
+  const point = (longitude: number) => ({
+    longitude,
+    rashi: Math.floor(longitude / 30) % 12,
+    degree: longitude % 30,
+    nakshatra: { fraction: (longitude / NAKSHATRA_SPAN) % 1 },
+  });
   return {
     meta: { utc: BIRTH, dashaYearDays: YEAR_DAYS },
-    lagna: lagna === null ? null : { longitude: lagna },
-    grahas: GRAHAS.map((id) => ({ id, longitude: longitudes[id] ?? 0 })),
+    lagna: lagna === null ? null : point(lagna),
+    grahas: GRAHAS.map((id) => ({ id, ...point(longitudes[id] ?? 0) })),
   } as unknown as ChartFacts;
 }
 
@@ -72,7 +79,7 @@ function checkTree(periods: AnyPeriod[], level = 1) {
 }
 
 const GRAHA_SYSTEMS = DASHA_SYSTEMS.filter((s) => s.lordKind === "graha" && s.id !== "vimshottari").map(
-  (s) => s.id as Exclude<DashaSystemId, "vimshottari" | "kalachakra">,
+  (s) => s.id as Exclude<DashaSystemId, "vimshottari" | "kalachakra" | RashiDashaId>,
 );
 const SAMPLE_LONGITUDES = [0, 13.4, 47.25, 101.01, 166.6, 200, 251.9, 279.5, 300.3, 359.99];
 
@@ -98,11 +105,23 @@ describe("體系與起點清單", () => {
       shashtihayani: 60,
       shatabdika: 100,
       chaturashitiSama: 84,
+      narayana: null,
+      lagnaKendradi: null,
+      sudasa: null,
+      drig: null,
+      chara: null,
     });
   });
 
-  it("只有 Kalachakra 的運主是星座", () => {
-    expect(DASHA_SYSTEMS.filter((s) => s.lordKind === "rashi").map((s) => s.id)).toEqual(["kalachakra"]);
+  it("運主是星座的體系：Kalachakra 與依命盤配置排星座的五種", () => {
+    const rashi = DASHA_SYSTEMS.filter((s) => s.lordKind === "rashi");
+    expect(rashi.map((s) => s.id)).toEqual(["kalachakra", "narayana", "sudasa", "lagnaKendradi", "drig", "chara"]);
+    // 那五種不看起點、只有兩層；其餘體系看起點、層數沒有上限
+    for (const s of DASHA_SYSTEMS) {
+      const fixed = rashi.includes(s) && s.id !== "kalachakra";
+      expect(s.usesStartPoint, s.id).toBe(!fixed);
+      expect(s.maxLevels, s.id).toBe(fixed ? 2 : null);
+    }
   });
 
   it("運主年數合計等於循環年數，Yogini 八位各有名稱", () => {
@@ -435,7 +454,7 @@ describe("dashaChildren：只展開一層", () => {
   });
 
   it("從已經展開幾層的結果往下接，也與多算一層相同", () => {
-    for (const system of DASHA_SYSTEM_IDS) {
+    for (const system of DASHA_SYSTEM_IDS.filter((id) => dashaSystemInfo(id).maxLevels === null)) {
       const facts = moonAt(251.9);
       const three = computeDasha(facts, system, "moon", YEAR_DAYS, 3)!;
       const four = computeDasha(facts, system, "moon", YEAR_DAYS, 4)!;

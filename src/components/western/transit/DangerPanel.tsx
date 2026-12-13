@@ -21,7 +21,7 @@ import type { PointId, WesternChart } from "@/western/types";
 import { EventFilters, type ChoiceGroup } from "./EventFilters";
 import { MaleficPanel } from "./MaleficPanel";
 import { toCalendarEvent } from "./eventText";
-import { deleteFilterPreset, saveFilterPreset, setEventFilter, useFilterStore } from "./filters";
+import { dangerFilters } from "./filters";
 import { reasonsZh } from "./maleficNames";
 import { DangerTable } from "./tables";
 
@@ -51,7 +51,7 @@ const OPTION_ORDER: PointId[] = [
 ];
 
 /** 選項之外、但已經被勾選的值也要列出來，不然使用者沒辦法取消它 */
-function options(available: PointId[], selected: PointId[]): PointId[] {
+export function pointOptions(available: PointId[], selected: PointId[]): PointId[] {
   const all = new Set<PointId>([...available, ...selected]);
   return OPTION_ORDER.filter((id) => all.has(id));
 }
@@ -107,7 +107,7 @@ export function DangerPanel({
   rangeControl: ReactNode;
   onOpenDay: (row: EventRow) => void;
 }) {
-  const store = useFilterStore() ?? EMPTY_FILTER_STORE;
+  const store = dangerFilters.use() ?? EMPTY_FILTER_STORE;
   const filter = store.current;
   const hasHouses = natal.houses !== null;
   const [alarm, setAlarm] = useState("1440");
@@ -143,7 +143,7 @@ export function DangerPanel({
     return groups;
   }, [malefic]);
 
-  const natalOptions = options(
+  const natalOptions = pointOptions(
     ASPECT_POINTS.filter((id) => pointOf(natal, id) !== undefined),
     filter.natal,
   );
@@ -170,14 +170,14 @@ export function DangerPanel({
         <>
           <EventFilters
             filter={filter}
-            onChange={setEventFilter}
-            movingOptions={options(bodies, filter.moving)}
+            onChange={dangerFilters.setFilter}
+            movingOptions={pointOptions(bodies, filter.moving)}
             natalOptions={natalOptions}
             starGroups={starGroups}
             hasHouses={hasHouses}
             presets={store.presets}
-            onSavePreset={(name) => saveFilterPreset(name, filter)}
-            onDeletePreset={deleteFilterPreset}
+            onSavePreset={(name) => dangerFilters.savePreset(name, filter)}
+            onDeletePreset={dangerFilters.deletePreset}
             matched={matched.length}
             total={rows.length}
           />

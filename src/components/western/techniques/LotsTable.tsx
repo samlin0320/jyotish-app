@@ -4,10 +4,11 @@
 
 import { useState } from "react";
 import { SignGlyph } from "@/components/western/Glyph";
-import { LOT_LATIN, LOT_TERM_ZH, LOT_ZH } from "@/western/classical/names";
+import { LOT_BUILTIN_TERM_ZH, LOT_LATIN, LOT_TERM_ZH, LOT_ZH } from "@/western/classical/names";
 import {
   LOT_TERMS,
   computeCustomLot,
+  type BuiltinTermId,
   type LotPositions,
   type LotResult,
   type LotTermId,
@@ -23,10 +24,10 @@ function Position({ sign, degree }: { sign: number; degree: number }) {
   );
 }
 
-function Formula({ b, c }: { b: LotTermId; c: LotTermId }) {
+function Formula({ b, c }: { b: BuiltinTermId; c: BuiltinTermId }) {
   return (
     <span className="t-formula">
-      上升 + {LOT_TERM_ZH[b]} − {LOT_TERM_ZH[c]}
+      上升 + {LOT_BUILTIN_TERM_ZH[b]} − {LOT_BUILTIN_TERM_ZH[c]}
     </span>
   );
 }
@@ -51,7 +52,7 @@ export function LotsTable({
     <div className="stack">
       <div className="table-wrap">
         <table className="w-table">
-          <caption className="sr-only">七個傳統阿拉伯點的位置與公式</caption>
+          <caption className="sr-only">阿拉伯點的位置與公式</caption>
           <thead>
             <tr>
               <th scope="col">點</th>
@@ -134,9 +135,14 @@ export function LotsTable({
 
       <div className="t-notes stack">
         <p className="muted small">
-          採用 Paulus Alexandrinus《Introductory Matters》第 23 章的七行星克洛伊（lots）。七個點都是
-          「上升 + B − C」，夜生盤把 B 與 C 互換。必要點、勇氣點、復仇點由福點推導，愛情點與勝利點由精神點推導，
-          所以它們也會跟著晝夜改變。
+          前九個點取 Paulus Alexandrinus《Introductory Matters》第 23 章與 Vettius Valens 的希臘化傳統，
+          其餘多數取 Al-Biruni《The Book of Instruction in the Elements of the Art of Astrology》的阿拉伯點表。
+          每個點都是「上升 + B − C」；夜生盤只有部分的點互換 B 與 C，不是全部，表上的公式已經是這張盤實際用的那一個。
+        </p>
+        <p className="muted small">
+          擢升點的晝夜不是互換，而是日生盤用太陽與牡羊 19°、夜生盤用月亮與金牛 3°。
+          物質點與危難點要用到第 2、8 宮宮頭所在星座的守護星，所以出生時間不明時算不出來。
+          背叛點用到海王星，找不到古典出處，是由公開示範盤的數值反推的。
         </p>
         <p className="muted small">福點與本命盤那一頁用的是同一段程式，數值一致。</p>
       </div>

@@ -486,3 +486,64 @@ main:has(.w-wide) {
   gap: 0.2rem;
   font-weight: 400;
 }
+
+/* ---------- 本命盤右側的十四個資料分頁 ---------- */
+
+/* 分頁多，一定會超出寬度。.tablist 本身已經可以橫向捲動，這裡只是讓它在
+   grid 欄位裡不會把欄位撐寬，並把捲軸留著當提示（globals.css 把它藏起來了）。 */
+.w-data-col {
+  min-inline-size: 0;
+}
+
+.w-data-col .tablist {
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  /* 右側淡出，提示還有更多分頁 */
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+}
+
+.w-data-col .tablist:not(:hover):not(:focus-within) {
+  scrollbar-width: none;
+}
+
+.w-data-col .tablist [role="tab"] {
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+
+.ct-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: light-dark(#1f2430, #e6e8ee);
+}
+
+.ct-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ct-feature-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  padding-block: 0.3rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.ct-feature-list li:last-child {
+  border-block-end: 0;
+}
+
+.ct-feature-list strong {
+  font-weight: 600;
+}
+
+/* 黃道釋放表裡「現在」那一列 */
+.ct-now > * {
+  background: light-dark(#fff6e0, #3a3014);
+}

@@ -10,6 +10,7 @@ import {
   MAX_FILTER_PRESETS,
   eventRows,
   filterEventRows,
+  filterTransitEvents,
   isFilterActive,
   sameFilter,
   sanitizeEventFilter,
@@ -210,6 +211,42 @@ describe("篩選", () => {
   });
 });
 
+describe("重要日期的篩選（只看行運星、相位、本命星、行運星狀態）", () => {
+  const list: TransitEvent[] = [
+    event(1000, "jupiter", "conjunction", "mars", 40),
+    { ...event(2000, "saturn", "square", "sun", 100), retrograde: true },
+    event(3000, "jupiter", "trine", "sun", 130),
+    { ...event(4000, "mars", "trine", "moon", 200), retrograde: true },
+  ];
+  const at = (part: Partial<typeof EMPTY_EVENT_FILTER>) =>
+    filterTransitEvents(list, { ...EMPTY_EVENT_FILTER, ...part }).map((e) => e.utc);
+
+  it("沒有勾任何條件時原樣回傳", () => {
+    expect(filterTransitEvents(list, EMPTY_EVENT_FILTER)).toBe(list);
+  });
+
+  it("四個欄位各自篩選，同一欄是其中之一、不同欄是同時符合", () => {
+    expect(at({ moving: ["jupiter"] })).toEqual([1000, 3000]);
+    expect(at({ aspects: ["trine", "square"] })).toEqual([2000, 3000, 4000]);
+    expect(at({ natal: ["sun"] })).toEqual([2000, 3000]);
+    expect(at({ motion: ["retrograde"] })).toEqual([2000, 4000]);
+    expect(at({ motion: ["direct"], natal: ["sun"] })).toEqual([3000]);
+    expect(at({ moving: ["mars"], aspects: ["conjunction"] })).toEqual([]);
+  });
+
+  it("宮位、凶星凶宮與進宮的條件不適用，不會把清單篩掉", () => {
+    expect(at({ natalHouses: [8], movingHouses: [3], malefic: ["natalMalefic"] })).toEqual([1000, 2000, 3000, 4000]);
+    expect(at({ aspects: ["ingress"] })).toEqual([]);
+  });
+
+  it("危險日期的清單也能依行運星狀態篩選", () => {
+    expect(isFilterActive({ ...EMPTY_EVENT_FILTER, motion: ["retrograde"] })).toBe(true);
+    const merged = eventRows(list, natal, context);
+    expect(filterEventRows(merged, { ...EMPTY_EVENT_FILTER, motion: ["retrograde"] }).map((r) => r.utc)).toEqual([2000, 4000]);
+    expect(sameFilter({ ...EMPTY_EVENT_FILTER, motion: ["direct"] }, EMPTY_EVENT_FILTER)).toBe(false);
+  });
+});
+
 describe("筆數太多時只留最接近指定時刻的一段", () => {
   const list = Array.from({ length: 10 }, (_, i) => ({ utc: (i + 1) * 100 }));
 
@@ -250,7 +287,9 @@ describe("儲存格式", () => {
       natalHouses: [1, 8],
       movingHouses: [],
       malefic: ["natalMalefic", "movingHouse"],
+      motion: [],
     });
+    expect(sanitizeEventFilter({ motion: ["retrograde", "sideways", 3] }).motion).toEqual(["retrograde"]);
     expect(sanitizeEventFilter(null)).toEqual(EMPTY_EVENT_FILTER);
     expect(sanitizeFilterStore("亂寫的內容")).toEqual(EMPTY_FILTER_STORE);
   });

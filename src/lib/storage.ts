@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { BhavaAnchor, BhavaSystem } from "@/core/bhava";
+import { DEFAULT_CUSTOM_AYANAMSA, validCustomAyanamsa } from "@/core/ownAyanamsa";
 import type { AyanamsaId, BirthInput, GrahaId, NodeType, PositionMode, ZodiacMode } from "@/core/types";
 
 export type ChartStyle = "north" | "south" | "east";
@@ -15,9 +16,14 @@ export interface Profile {
   label: string;
   placeName: string;
   birth: BirthInput;
+  /** 自己寫的備註；只存在這台裝置，圖片與文字摘要都不會帶出去 */
+  note?: string;
   createdAt: number;
   updatedAt: number;
 }
+
+/** 備註最多幾個字 */
+export const MAX_PROFILE_NOTE = 500;
 
 export interface Prefs {
   /** 尚未選擇時為 null，首次排盤後會請使用者選 */
@@ -30,6 +36,8 @@ export interface Prefs {
   elementTint: boolean;
   /** 歲差（Ayanamsa） */
   ayanamsa: AyanamsaId;
+  /** 歲差選「自訂」時扣掉的度數 */
+  customAyanamsa: number;
   /** Jaimini 指標星：8 = 七曜加羅睺，7 = 只用七曜 */
   karakaScheme: "8" | "7";
   /** 排指標星時羅睺的度數：reverse = 從星座尾端倒著算，direct = 照一般算 */
@@ -97,6 +105,7 @@ export const DEFAULT_PREFS: Prefs = {
   theme: "dark",
   elementTint: true,
   ayanamsa: "lahiri",
+  customAyanamsa: DEFAULT_CUSTOM_AYANAMSA,
   karakaScheme: "8",
   rahuKaraka: "reverse",
   dashaYearDays: 365.256364,
@@ -194,6 +203,8 @@ export function mergePrefs(stored: Partial<Prefs>): Prefs {
   }
   // 第 3 版以前「計入折射」還沒有任何地方可以改，存下來的值只是當時的預設
   if ((stored.prefsVersion ?? 0) < 3) merged.sunriseRefraction = DEFAULT_PREFS.sunriseRefraction;
+  // 存下來的自訂歲差不合法（被手動改壞、舊版沒有這一項）就退回預設
+  if (!validCustomAyanamsa(merged.customAyanamsa)) merged.customAyanamsa = DEFAULT_PREFS.customAyanamsa;
   return merged;
 }
 
@@ -216,11 +227,35 @@ export function saveProfile(input: Omit<Profile, "id" | "createdAt" | "updatedAt
     label: input.label,
     placeName: input.placeName,
     birth: input.birth,
+    // 沒有傳備註時沿用原本的（修改出生資料、儲存微調都不該把備註洗掉）
+    ...noteField(input.note ?? existing?.note),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
   write(PROFILES_KEY, existing ? all.map((p) => (p.id === profile.id ? profile : p)) : [...all, profile]);
   return profile;
+}
+
+/** 整理備註：去掉頭尾空白、限制長度；空的就不存這個欄位 */
+function noteField(note: unknown): { note?: string } {
+  if (typeof note !== "string") return {};
+  const clean = note.trim().slice(0, MAX_PROFILE_NOTE);
+  return clean ? { note: clean } : {};
+}
+
+/** 只改備註，不動出生資料；updatedAt 不變，所以不會觸發重新計算 */
+export function setProfileNote(id: string, note: string) {
+  const all = getProfiles();
+  if (!all.some((p) => p.id === id)) return;
+  write(
+    PROFILES_KEY,
+    all.map((p) => {
+      if (p.id !== id) return p;
+      const { note: _old, ...rest } = p;
+      void _old;
+      return { ...rest, ...noteField(note) };
+    }),
+  );
 }
 
 export function deleteProfile(id: string) {
@@ -281,6 +316,7 @@ export function importBackup(data: unknown): number {
   if (!file || file.format !== "jyotish-backup" || !Array.isArray(file.profiles)) {
     throw new Error("這不是本程式匯出的備份檔");
   }
+  const byId = new Map(getProfiles().map((p) => [p.id, p]));
   const incoming = file.profiles.filter(isProfile).map((p) => ({
     id: p.id,
     label: String(p.label).slice(0, 40),
@@ -293,10 +329,11 @@ export function importBackup(data: unknown): number {
       longitude: p.birth.longitude,
       ...(p.birth.ignoreDst === true ? { ignoreDst: true } : {}),
     },
+    // 備份檔沒有備註（較舊的備份）時，保留這台裝置上原本的備註
+    ...noteField(p.note ?? byId.get(p.id)?.note),
     createdAt: Number(p.createdAt) || Date.now(),
     updatedAt: Number(p.updatedAt) || Date.now(),
   }));
-  const byId = new Map(getProfiles().map((p) => [p.id, p]));
   for (const p of incoming) byId.set(p.id, p);
   write(PROFILES_KEY, Array.from(byId.values()));
   return incoming.length;

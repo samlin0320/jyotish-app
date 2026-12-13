@@ -37,6 +37,71 @@ function nakshatraName(index: number): string {
 
 /* ---------- 行星 ---------- */
 
+type PlanetsMode = "overview" | "dignity" | "precise";
+
+/** 小數八位的度數；沒有資料時顯示「—」 */
+function preciseDegree(value: number | undefined): string {
+  return value === undefined || !Number.isFinite(value) ? "—" : value.toFixed(8);
+}
+
+/** 本命精確坐標：本命盤（D1）的黃經、黃緯與每日速度，度數到小數八位 */
+function PreciseTable({ chart, showOuter }: { chart: ChartFacts; showOuter: boolean }) {
+  const term = useTerm();
+  return (
+    <div className="stack">
+      <div className="table-wrap data-table">
+        <table>
+          <caption className="sr-only">本命精確坐標</caption>
+          <thead>
+            <tr>
+              <th scope="col">行星</th>
+              <th scope="col">黃經（度）</th>
+              <th scope="col">黃緯（度）</th>
+              <th scope="col">速度（度／日）</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chart.lagna ? (
+              <tr>
+                <th scope="row">
+                  <span className="glyph asc">{term === "abbr" ? "As" : "Asc"}</span>
+                  {term === "abbr" ? null : "上升(As)"}
+                </th>
+                <td className="num">{preciseDegree(chart.lagna.longitude)}</td>
+                <td className="num">—</td>
+                <td className="num">—</td>
+              </tr>
+            ) : null}
+            {chart.grahas.map((g) => (
+              <tr key={g.id}>
+                <th scope="row">
+                  <Glyph id={g.id} withName />
+                </th>
+                <td className="num">{preciseDegree(g.longitude)}</td>
+                <td className="num">{preciseDegree(g.latitude)}</td>
+                <td className="num">{preciseDegree(g.speed)}</td>
+              </tr>
+            ))}
+            {showOuter
+              ? chart.outer.map((o) => (
+                  <tr key={o.id}>
+                    <th scope="row">{term === "abbr" ? OUTER_ABBR[o.id] : `${OUTER_ZH[o.id]}(${OUTER_ABBR[o.id]})`}</th>
+                    <td className="num">{preciseDegree(o.longitude)}</td>
+                    <td className="num">{preciseDegree(o.latitude)}</td>
+                    <td className="num">{preciseDegree(o.speed)}</td>
+                  </tr>
+                ))
+              : null}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        黃經是 0 到 360 度、已依設定扣除歲差的本命位置（不隨上方主盤切換分盤而變）；速度是每日黃經的變化，負值代表逆行。上升沒有黃緯與速度。
+      </p>
+    </div>
+  );
+}
+
 export function PlanetsPanel({
   chart,
   kind,
@@ -49,7 +114,7 @@ export function PlanetsPanel({
   selected: GrahaId | null;
   onSelect: (id: GrahaId) => void;
 }) {
-  const [mode, setMode] = useState<"overview" | "dignity">("overview");
+  const [mode, setMode] = useState<PlanetsMode>("overview");
   const term = useTerm();
   const n = vargaOf(kind);
   const prefs = usePrefs();
@@ -70,14 +135,18 @@ export function PlanetsPanel({
       <div className="row">
         <label className="pill">
           查看：
-          <select value={mode} onChange={(e) => setMode(e.target.value as "overview" | "dignity")}>
+          <select value={mode} onChange={(e) => setMode(e.target.value as PlanetsMode)}>
             <option value="overview">概覽</option>
             <option value="dignity">狀態與 Navamsa</option>
+            <option value="precise">本命精確坐標</option>
           </select>
         </label>
         <span className="spacer" />
         <span className="muted small">本命 {kind === "moon" ? "Mo" : kind === "bhava" ? "Bhava" : `D${n}`}</span>
       </div>
+      {mode === "precise" ? (
+        <PreciseTable chart={chart} showOuter={!!prefs?.showOuterPlanets} />
+      ) : (
       <div className="table-wrap data-table">
         <table>
           <caption className="sr-only">各星的位置</caption>
@@ -179,6 +248,7 @@ export function PlanetsPanel({
           </tbody>
         </table>
       </div>
+      )}
       <p className="muted small">
         點行星的名稱可以在盤面上看到它的 Drishti。黃道經度與宮位是上方主盤那一張盤（{kind === "moon" ? "Mo" : `D${n}`}
         ）的位置；星宿、宿主、pada 一律是本命黃經的。指標是 Jaimini 的變動指標星（依星座內度數由大到小排列；是否納入羅睺、羅睺的度數怎麼算，可以在設定裡改）。

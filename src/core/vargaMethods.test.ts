@@ -388,6 +388,52 @@ describe("D2 Hora", () => {
     }
   });
 
+  it("Raman：前半本座座主、後半第十一座座主，依太陽／月亮的 Hora 取晝座／夜座", () => {
+    // 牡羊：前半火星、太陽的 Hora → 天蠍；後半第十一座水瓶的座主土星、月亮的 Hora → 摩羯
+    expect(halves(ARIES, "raman")).toEqual([SCORPIO, CAPRICORN]);
+    // 金牛：前半金星、月亮的 Hora → 金牛；後半第十一座雙魚的座主木星、太陽的 Hora → 雙魚
+    expect(halves(TAURUS, "raman")).toEqual([TAURUS, PISCES]);
+    // 巨蟹：前半座主是月亮 → 巨蟹本身；後半第十一座金牛的座主金星、太陽的 Hora → 天秤
+    expect(halves(CANCER, "raman")).toEqual([CANCER, LIBRA]);
+  });
+
+  it("Raman-SJC Hybrid：只有座主是日月、且 Hora 與它相反時和 Raman 不同", () => {
+    // 處女後半：第十一座是巨蟹（月亮），這一半是太陽的 Hora → Raman 留在巨蟹，SJC 落在獅子
+    expect(halves(VIRGO, "raman")).toEqual([GEMINI, CANCER]);
+    expect(halves(VIRGO, "raman-sjc")).toEqual([GEMINI, LEO]);
+    // 天秤後半：第十一座是獅子（太陽），這一半是月亮的 Hora → Raman 留在獅子，SJC 落在巨蟹
+    expect(halves(LIBRA, "raman")).toEqual([LIBRA, LEO]);
+    expect(halves(LIBRA, "raman-sjc")).toEqual([LIBRA, CANCER]);
+    for (let rashi = 0; rashi < 12; rashi++) {
+      if (rashi === VIRGO || rashi === LIBRA) continue;
+      expect(halves(rashi, "raman-sjc")).toEqual(halves(rashi, "raman"));
+    }
+  });
+
+  it("Niranjan：奇數星座取第三、第八座座主，偶數星座取第二、第七座座主", () => {
+    // 牡羊：前半第三座雙子的座主水星、太陽的 Hora → 處女；後半第八座天蠍的座主火星、月亮的 Hora → 牡羊
+    expect(halves(ARIES, "niranjan")).toEqual([VIRGO, ARIES]);
+    // 金牛：前半第二座雙子的座主水星、月亮的 Hora → 雙子；後半第七座天蠍的座主火星、太陽的 Hora → 天蠍
+    expect(halves(TAURUS, "niranjan")).toEqual([GEMINI, SCORPIO]);
+    // 雙子：前半第三座獅子（太陽）→ 獅子本身；後半第八座摩羯的座主土星、月亮的 Hora → 摩羯
+    expect(halves(GEMINI, "niranjan")).toEqual([LEO, CAPRICORN]);
+    // 射手：前半第三座水瓶的座主土星、太陽的 Hora → 水瓶；後半第八座巨蟹（月亮）→ 巨蟹本身
+    expect(halves(SAGITTARIUS, "niranjan")).toEqual([AQUARIUS, CANCER]);
+  });
+
+  it("Niranjan-SJC Hybrid：只有座主是日月、且 Hora 與它相反時和 Niranjan 不同", () => {
+    // 巨蟹前半：第二座是獅子（太陽），這一半是月亮的 Hora → Niranjan 留在獅子，SJC 落在巨蟹
+    expect(halves(CANCER, "niranjan")).toEqual([LEO, AQUARIUS]);
+    expect(halves(CANCER, "niranjan-sjc")).toEqual([CANCER, AQUARIUS]);
+    // 摩羯後半：第七座是巨蟹（月亮），這一半是太陽的 Hora → Niranjan 留在巨蟹，SJC 落在獅子
+    expect(halves(CAPRICORN, "niranjan")).toEqual([CAPRICORN, CANCER]);
+    expect(halves(CAPRICORN, "niranjan-sjc")).toEqual([CAPRICORN, LEO]);
+    for (let rashi = 0; rashi < 12; rashi++) {
+      if (rashi === CANCER || rashi === CAPRICORN) continue;
+      expect(halves(rashi, "niranjan-sjc")).toEqual(halves(rashi, "niranjan"));
+    }
+  });
+
   it("度數與預設算法相同", () => {
     for (const m of vargaMethodsOf(2)) {
       expect(vargaPositionWith(at(VIRGO, 20.8), 2, m.id).degree).toBeCloseTo(vargaPosition(at(VIRGO, 20.8), 2).degree, 9);
