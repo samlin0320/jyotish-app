@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { BhavaAnchor, BhavaSystem } from "@/core/bhava";
+import { DEFAULT_NADIAMSA_NAMING, isNadiamsaNaming } from "@/core/nadiamsaNames";
 import { DEFAULT_CUSTOM_AYANAMSA, validCustomAyanamsa } from "@/core/ownAyanamsa";
 import type { AyanamsaId, BirthInput, GrahaId, NodeType, PositionMode, ZodiacMode } from "@/core/types";
 
@@ -82,6 +83,8 @@ export interface Prefs {
   dashaTara: boolean;
   /** 各分盤選用的算法：分盤編號 → 算法代號；沒有列的用預設算法 */
   vargaMethods: Record<string, string>;
+  /** D150 的 Nadiamsa 名稱用哪一套名單 */
+  nadiamsaNaming: string;
   /** 日出日落以太陽的中心或上緣為準 */
   sunriseMode: "center" | "limb";
   /** 日出日落是否計入大氣折射 */
@@ -127,6 +130,7 @@ export const DEFAULT_PREFS: Prefs = {
   dashaStyle: "table",
   dashaTara: false,
   vargaMethods: {},
+  nadiamsaNaming: DEFAULT_NADIAMSA_NAMING,
   sunriseMode: "center",
   sunriseRefraction: false,
   lagnaSunRef: "sunrise",
@@ -205,6 +209,7 @@ export function mergePrefs(stored: Partial<Prefs>): Prefs {
   if ((stored.prefsVersion ?? 0) < 3) merged.sunriseRefraction = DEFAULT_PREFS.sunriseRefraction;
   // 存下來的自訂歲差不合法（被手動改壞、舊版沒有這一項）就退回預設
   if (!validCustomAyanamsa(merged.customAyanamsa)) merged.customAyanamsa = DEFAULT_PREFS.customAyanamsa;
+  if (!isNadiamsaNaming(merged.nadiamsaNaming)) merged.nadiamsaNaming = DEFAULT_PREFS.nadiamsaNaming;
   return merged;
 }
 

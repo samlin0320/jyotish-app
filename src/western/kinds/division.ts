@@ -7,7 +7,7 @@ import { norm360 } from "@/core/zodiac";
 import type { Orbs, WesternChart } from "../types";
 import { buildDerivedChart, mapChartLongitudes } from "./derive";
 
-/** 愛占星的盤種列上有 12 分盤與 13 分盤兩個分頁 */
+/** 參考站的盤種列上有 12 分盤與 13 分盤兩個分頁 */
 export const DIVISION_PARTS = [12, 13] as const;
 
 export type DivisionParts = (typeof DIVISION_PARTS)[number];
@@ -42,7 +42,7 @@ export function sanitizeDivisionParts(input: unknown): number {
 }
 
 /**
- * 算出一張分盤。宮頭沿用本命盤（和愛占星一致：分盤的上升落在本命的第幾宮，
+ * 算出一張分盤。宮頭沿用本命盤（和參考站一致：分盤的上升落在本命的第幾宮，
  * 不是落在自己的第一宮）。速度乘以 N，因為星座內度數被放大了 N 倍。
  */
 export function computeDivisionChart(natal: WesternChart, parts: number, orbs: Orbs): WesternChart {

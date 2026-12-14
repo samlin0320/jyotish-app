@@ -8,6 +8,7 @@ import { BHAVA_SYSTEMS, type BhavaAnchor, type BhavaSystem } from "@/core/bhava"
 import { DASHA_START_POINTS, DASHA_SYSTEMS } from "@/core/dashaSystems";
 import { AYANAMSA_IDS, type AyanamsaId, type GrahaId, type NodeType, type PositionMode, type ZodiacMode } from "@/core/types";
 import { VARGA_INFO, VARGA_NUMBERS } from "@/core/varga";
+import { NADIAMSA_NAMINGS } from "@/core/nadiamsaNames";
 import { isVargaMethod, vargaMethodsOf } from "@/core/vargaMethods";
 import { DASHA_START_LABEL, validDashaStart, validDashaSystem } from "@/lib/dashaView";
 import { BHAVA_ANCHOR_LABEL, BHAVA_REF_OPTIONS, BHAVA_SYSTEM_LABEL } from "@/lib/settingsOptions";
@@ -416,6 +417,14 @@ export function SettingsClient() {
                 />
               );
             })}
+            <SelectField
+              id="nadiamsa-naming"
+              label="D150 名稱體系"
+              hint={`${NADIAMSA_NAMINGS.find((n) => n.id === prefs.nadiamsaNaming)?.note ?? ""}　劃分方式決定每顆星落在第幾號，名稱體系決定那一號叫什麼；結果在 D150 盤面下方的名稱表。`}
+              value={prefs.nadiamsaNaming}
+              options={NADIAMSA_NAMINGS.map((n, i) => [n.id, i === 0 ? `${n.label}（預設）` : n.label] as const)}
+              onChange={(v) => setPrefs({ nadiamsaNaming: v })}
+            />
           </div>
         </details>
         <SpecialSettings />
@@ -424,7 +433,7 @@ export function SettingsClient() {
           <dd>Rasi 盤與各分盤用整宮制：上升所在的整個星座是第一宮。Bhava 盤依上面的設定。</dd>
           <dt>還沒有的選項</dt>
           <dd>
-            自訂歲差數值、Surya Siddhanta 歲差、以星座為運主的大運體系（Narayana、Chara 等）、D150 的名稱體系，目前還不能選。
+            Narayana 等五種星座大運的細部選項（天蠍與水瓶的主星怎麼選、年數是否依擢升落陷加減、順逆例外）目前固定用預設值，還不能改。
           </dd>
         </dl>
       </section>

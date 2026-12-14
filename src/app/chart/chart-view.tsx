@@ -49,6 +49,7 @@ import { ShadbalaPanel } from "./extra/shadbala-panel";
 import { SpecialPointsPanel } from "./extra/special-panel";
 import { UpagrahaPanel } from "./extra/upagraha-panel";
 import { DualPanel, TwinPanel, type DualMode } from "./dual-panel";
+import { NadiamsaPanel } from "./extra/nadiamsa-panel";
 import { PAIR_NAME, PairPanel, type PairMode } from "./pair-panel";
 import { ProfileNote } from "./profile-note";
 import { SharePanel } from "./share";
@@ -505,6 +506,12 @@ function ChartBody({
           {profile.placeName || formatCoordinate(profile.birth.latitude, profile.birth.longitude)}（
           {formatOffset(chart.meta.utcOffsetMinutes)}）
         </p>
+        {view === "d150" ? (
+          <details className="settings-group">
+            <summary>Nadiamsa 名稱</summary>
+            <NadiamsaPanel chart={chart} methodId={prefs.vargaMethods["150"]} naming={prefs.nadiamsaNaming} />
+          </details>
+        ) : null}
 
         {selectedGraha ? <GrahaCard chart={chart} graha={selectedGraha} showDrishti /> : null}
 
@@ -571,7 +578,7 @@ function ChartBody({
             render: () => <PlanetsPanel chart={chart} kind={mainKind} selected={selected} onSelect={toggle} />,
           },
           { id: "upagraha", label: "虛星", focusablePanel: true, render: () => <UpagrahaPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "special", label: "特殊點", focusablePanel: true, render: () => <SpecialPointsPanel chart={chart} profile={profile} node={prefs.node} /> },
+          { id: "special", label: "特殊點", focusablePanel: true, render: () => <SpecialPointsPanel chart={chart} profile={profile} node={prefs.node} varga={vargaOf(mainKind)} /> },
           { id: "arudha", label: "映射", focusablePanel: true, render: () => <ArudhaPanel chart={chart} profile={profile} node={prefs.node} /> },
           { id: "ashtakavarga", label: "八分點", focusablePanel: true, render: () => <AshtakavargaPanel chart={chart} profile={profile} node={prefs.node} /> },
           { id: "shadbala", label: "星力", focusablePanel: true, render: () => <ShadbalaPanel chart={chart} profile={profile} node={prefs.node} /> },

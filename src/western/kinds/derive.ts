@@ -90,7 +90,7 @@ export function placePoint(point: DerivedPoint, cusps: number[] | null): PointPo
 
 /**
  * 把點與宮頭組裝成一張 WesternChart。
- * 廟旺陷弱一律用**這張衍生盤自己的星座**判定。愛占星的分盤標的是本命星座的廟旺，
+ * 廟旺陷弱一律用**這張衍生盤自己的星座**判定。參考站的分盤標的是本命星座的廟旺，
  * 會出現「火星在處女入廟」這種與古典規則不符的標示，所以這一點刻意不照抄。
  */
 export function buildDerivedChart(input: DerivedChartInput): WesternChart {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 分盤：把每個星座切成 N 等分，從該星座本身開始往下數。
-// 愛占星的盤種列上有 12 分盤與 13 分盤兩個分頁，這一頁用查詢參數 n 區分，份數也可以自己改。
+// 參考站的盤種列上有 12 分盤與 13 分盤兩個分頁，這一頁用查詢參數 n 區分，份數也可以自己改。
 "use client";
 
 import { useSearchParams } from "next/navigation";

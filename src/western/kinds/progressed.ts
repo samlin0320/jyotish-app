@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 推運盤：次限盤（一日抵一回歸年）與三限盤（一日抵一恆星月）。
 // 星體位置取自推運儒略日；軸點另外用 Naibod 日率推進赤經天頂（RAMC），
-// 這是從愛占星公開示範盤的數值反推出來的做法，誤差在 0.8 角分以內。
+// 這是從參考站公開示範盤的數值反推出來的做法，誤差在 0.8 角分以內。
 // 純函式：不碰網路、不碰儲存空間，星曆由呼叫端傳進來。
 import { norm360 } from "@/core/zodiac";
 import { fortuneLongitude, isSunAboveHorizon } from "../chart";
@@ -16,7 +16,7 @@ const DAY_MS = 86_400_000;
 /** 回歸年的平均長度（日）：次限盤的「一年」 */
 export const TROPICAL_YEAR_DAYS = 365.242_19;
 
-/** 恆星月的平均長度（日）：三限盤的「一個月」。朔望月 29.53 日對不上愛占星的數值 */
+/** 恆星月的平均長度（日）：三限盤的「一個月」。朔望月 29.53 日對不上參考站的數值 */
 export const SIDEREAL_MONTH_DAYS = 27.321_661;
 
 /** 地球相對春分點每個平太陽日轉過的角度 */

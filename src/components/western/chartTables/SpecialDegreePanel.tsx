@@ -82,7 +82,7 @@ export function SpecialDegreePanel({ points }: { points: SpecialDegreeInput[] })
         變動星座 {CRITICAL_DEGREES[2].join("、")} 度；以整數度相符為準。 曜升度數是每個星座裡某顆星的曜升點，容許度 1°。
       </p>
       <p className="muted small">
-        愛占星的這一頁還列了擢升、深陷、財富、亮、煙、空、暗等度數表。這幾張表各家版本不一，手上沒有可信的出處可以對照，
+        參考站的這一頁還列了擢升、深陷、財富、亮、煙、空、暗等度數表。這幾張表各家版本不一，手上沒有可信的出處可以對照，
         所以先不做，免得湊出一份錯的。
       </p>
     </div>

@@ -28,6 +28,12 @@ describe("mergePrefs", () => {
     expect(mergePrefs({ sunriseRefraction: true }).sunriseRefraction).toBe(false);
   });
 
+  it("D150 名稱體系：認得的照存，不認得的退回預設", () => {
+    expect(mergePrefs({}).nadiamsaNaming).toBe("deva-keralam");
+    expect(mergePrefs({ nadiamsaNaming: "cg-rajan" }).nadiamsaNaming).toBe("cg-rajan");
+    expect(mergePrefs({ nadiamsaNaming: "nope" }).nadiamsaNaming).toBe("deva-keralam");
+  });
+
   it("第 3 版以後選了「計入折射」就照存", () => {
     expect(mergePrefs({ prefsVersion: 3, sunriseRefraction: true }).sunriseRefraction).toBe(true);
   });
