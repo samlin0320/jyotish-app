@@ -15,6 +15,7 @@
 import { DAY_MS, NAKSHATRA_SPAN, VIMSHOTTARI_ORDER, VIMSHOTTARI_TOTAL, VIMSHOTTARI_YEARS } from "./constants";
 import { vimshottari } from "./dasha";
 import { RASHI_DASHA_IDS, RASHI_DASHA_NAMES, rashiDashaPlan, type RashiDashaId, type RashiDashaPlan } from "./rashiDasha";
+import type { RashiDashaOptions } from "./rashiDashaOptions";
 import type { ChartFacts, DashaPeriod, GrahaId } from "./types";
 import { norm360 } from "./zodiac";
 
@@ -97,7 +98,12 @@ export type DashaResult =
        * 改用原本的主星（Mangal、Shani）排出來時，列出是哪幾個星座；沒有這種情形是空陣列
        */
       tiedCoLords?: readonly number[];
+      /** Narayana 等五種才有：起運星座、順逆、各星座的主星與年數是怎麼定的 */
+      basis?: RashiDashaBasis;
     };
+
+/** 星座運的判定依據（給畫面顯示用），欄位的意思見 RashiDashaPlan */
+export type RashiDashaBasis = Pick<RashiDashaPlan, "seed" | "forward" | "seedBasis" | "years" | "lords" | "lordReasons" | "cycles">;
 
 /** Yogini Dasha 八位 Yogini 的名稱，以其對應的行星為鍵 */
 export const YOGINI_NAMES: Partial<Record<GrahaId, string>> = {
@@ -166,7 +172,7 @@ function byGroups(fromNakshatra: number, sizes: readonly number[]): (longitude: 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
 type GrahaSystemId = Exclude<DashaSystemId, "vimshottari" | "kalachakra" | RashiDashaId>;
-const isRashiDashaId = (id: DashaSystemId): id is RashiDashaId => (RASHI_DASHA_IDS as readonly string[]).includes(id);
+export const isRashiDashaId = (id: DashaSystemId): id is RashiDashaId => (RASHI_DASHA_IDS as readonly string[]).includes(id);
 
 // 宿的序號（0 起算）：Ashwini 0、Ardra 5、Pushya 7、Swati 14、Anuradha 16、Mula 18、Shravana 21、Revati 26
 const SCHEMES: Record<GrahaSystemId, GrahaScheme> = {
@@ -478,6 +484,7 @@ function rashiDasha(plan: RashiDashaPlan, levels: number): RashiDashaPeriod[] {
  * @param start 起點；預設月亮。Narayana 等五種不看這個參數（見 DashaSystemInfo.usesStartPoint）
  * @param yearDays 一年算幾天；預設用命盤的設定
  * @param levels 展開層數（1 = 只有主運）；超過該體系的層數上限時只算到上限
+ * @param rashiOptions Narayana 等五種的細部算法選項；不給就用預設值。其他體系不看這個參數
  * @returns 從起算時刻所在的那一段開始（它的 start 早於出生時刻）；
  *          起點選上升而出生時間不明時回傳 null；Narayana 等五種在出生時間不明時一律回傳 null
  */
@@ -487,12 +494,15 @@ export function computeDasha(
   start: DashaStartPoint = "moon",
   yearDays: number = facts.meta.dashaYearDays,
   levels = 3,
+  rashiOptions: Partial<RashiDashaOptions> = {},
 ): DashaResult | null {
   if (isRashiDashaId(system)) {
-    const plan = rashiDashaPlan(facts, system, yearDays);
+    const plan = rashiDashaPlan(facts, system, yearDays, rashiOptions);
     if (!plan) return null;
     const periods = rashiDasha(plan, levels);
-    return { system, lordKind: "rashi", start, yearDays, periods, tiedCoLords: plan.tiedCoLords };
+    const { seed, forward, seedBasis, years, lords, lordReasons, cycles, tiedCoLords } = plan;
+    const basis: RashiDashaBasis = { seed, forward, seedBasis, years, lords, lordReasons, cycles };
+    return { system, lordKind: "rashi", start, yearDays, periods, tiedCoLords, basis };
   }
   const longitude = dashaStartLongitude(facts, start);
   if (longitude === null) return null;

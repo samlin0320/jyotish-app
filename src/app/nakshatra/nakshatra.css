@@ -1,0 +1,203 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 星宿關係頁。顏色沿用全站的變數；距離用同一個主色的深淺來分。 */
+
+.mw-page {
+  --mw-near: color-mix(in oklab, var(--accent) 52%, var(--surface));
+  --mw-mid: color-mix(in oklab, var(--accent) 26%, var(--surface));
+  --mw-far: color-mix(in oklab, var(--accent) 9%, var(--surface));
+}
+
+.mw {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+
+.mw text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--text);
+  pointer-events: none;
+}
+
+.mw-name-cell,
+.mw-rel-cell,
+.mw-cycle-cell {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.mw-name-cell {
+  fill: var(--surface);
+}
+
+.mw-name-cell.mw-self,
+.mw-rel-cell.mw-none {
+  fill: var(--accent);
+}
+
+.mw .mw-self-text,
+.mw .mw-none-text {
+  fill: var(--accent-text);
+  font-weight: 700;
+}
+
+.mw-rel-cell.mw-near {
+  fill: var(--mw-near);
+}
+
+.mw-rel-cell.mw-mid {
+  fill: var(--mw-mid);
+}
+
+.mw-rel-cell.mw-far {
+  fill: var(--mw-far);
+}
+
+.mw-cycle-cell {
+  fill: var(--surface-2);
+}
+
+.mw-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mw-rel {
+  font-size: 12px;
+}
+
+.mw .mw-cycle {
+  font-size: 9.5px;
+  fill: var(--muted);
+}
+
+.mw-mark-outline {
+  fill: none;
+  stroke: var(--transit);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.mw .mw-center-caption {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.mw .mw-center-name {
+  font-size: 38px;
+  font-weight: 700;
+  fill: var(--accent);
+}
+
+.mw .mw-center-mark {
+  font-size: 12px;
+  fill: var(--transit);
+  font-weight: 600;
+}
+
+/* 本命宿的大字與旁邊的資料 */
+.mw-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.mw-hero-name {
+  margin: 0;
+  font-size: clamp(2.2rem, 1.6rem + 3vw, 3.4rem);
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.mw-hero-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.mw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.925rem;
+}
+
+.mw-facts strong {
+  font-weight: 700;
+}
+
+.mw-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--gap);
+}
+
+.mw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.mw-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mw-swatch {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.mw-swatch.none {
+  background: var(--accent);
+}
+
+.mw-swatch.near {
+  background: var(--mw-near);
+}
+
+.mw-swatch.mid {
+  background: var(--mw-mid);
+}
+
+.mw-swatch.far {
+  background: var(--mw-far);
+}
+
+.mw-swatch.mark {
+  background: none;
+  border: 3px solid var(--transit);
+}
+
+.mw-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.mw-options label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+tr.mw-current > * {
+  background: var(--accent-soft);
+  font-weight: 600;
+}

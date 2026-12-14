@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { BhavaAnchor, BhavaSystem } from "@/core/bhava";
 import { DEFAULT_NADIAMSA_NAMING, isNadiamsaNaming } from "@/core/nadiamsaNames";
 import { DEFAULT_CUSTOM_AYANAMSA, validCustomAyanamsa } from "@/core/ownAyanamsa";
+import { DEFAULT_RASHI_DASHA_OPTIONS, validRashiDashaOptions, type RashiDashaOptions } from "@/core/rashiDashaOptions";
 import type { AyanamsaId, BirthInput, GrahaId, NodeType, PositionMode, ZodiacMode } from "@/core/types";
 
 export type ChartStyle = "north" | "south" | "east";
@@ -77,6 +78,8 @@ export interface Prefs {
   dashaSystem: string;
   /** 大運從哪一點的星宿起算 */
   dashaStart: string;
+  /** Narayana 等五種星座大運的細部選項 */
+  rashiDasha: RashiDashaOptions;
   /** 大運表的樣式：table = 兩層表格，tree = 可逐層展開 */
   dashaStyle: "table" | "tree";
   /** 大運表在運主旁標出星宿關係（命、榮、衰、安、危、成、壞、友、親） */
@@ -131,6 +134,7 @@ export const DEFAULT_PREFS: Prefs = {
   dashaTara: false,
   vargaMethods: {},
   nadiamsaNaming: DEFAULT_NADIAMSA_NAMING,
+  rashiDasha: DEFAULT_RASHI_DASHA_OPTIONS,
   sunriseMode: "center",
   sunriseRefraction: false,
   lagnaSunRef: "sunrise",
@@ -210,6 +214,7 @@ export function mergePrefs(stored: Partial<Prefs>): Prefs {
   // 存下來的自訂歲差不合法（被手動改壞、舊版沒有這一項）就退回預設
   if (!validCustomAyanamsa(merged.customAyanamsa)) merged.customAyanamsa = DEFAULT_PREFS.customAyanamsa;
   if (!isNadiamsaNaming(merged.nadiamsaNaming)) merged.nadiamsaNaming = DEFAULT_PREFS.nadiamsaNaming;
+  merged.rashiDasha = validRashiDashaOptions(merged.rashiDasha);
   return merged;
 }
 

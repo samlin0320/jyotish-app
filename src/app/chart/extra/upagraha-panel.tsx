@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「虛星（Upagraha）」分頁：
+// 可以跟著命盤頁目前看的盤：分盤時把各虛星的黃經換到那張分盤（specialChart.ts 的 upagrahasInVarga()），
+// 月亮盤與 Bhava 盤只改宮位欄的起算方式。
 // 由太陽黃經推算的 Dhuma、Vyatipata、Parivesha、Indrachapa、Upaketu，
 // 以及依星期與晝夜分段的 Kaala、Mrityu、Artha Praharaka、Yama Ghantaka、Gulika、Mandi。
 // 規則說明見 src/core/jyotish/upagraha.ts；日出日落的定義見 src/core/jyotish/specialSunrise.ts。
@@ -9,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   chartUpagrahas,
   placePoint,
+  upagrahasInVarga,
   type ChartSunrise,
   type ChartUpagrahas,
   type SpecialOptions,
@@ -16,10 +19,70 @@ import {
 import { loadSpecialAstro, type SunriseMode } from "@/core/jyotish/specialSunrise";
 import { sunUpagrahas, type PartScheme, type SunUpagrahaKey, type UpagrahaItem, type UpagrahaKey } from "@/core/jyotish/upagraha";
 import { julianDayToUtc } from "@/core/time";
+import type { ChartFacts } from "@/core/types";
+import type { VargaNumber } from "@/core/varga";
+import { vargaMethodsOf, vargaPositionWith } from "@/core/vargaMethods";
+import { houseFrom, norm360, rashiOf } from "@/core/zodiac";
+import { bhavaView } from "@/lib/chartOptions";
 import { formatTime } from "@/lib/format";
 import { VARA_ZH } from "@/lib/names";
 import { DEFAULT_PREFS, setPrefs, usePrefs } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree, useTerm, type ExtraPanelProps } from "./shared";
+
+/* ---------- 跟著命盤頁目前看的盤（「虛星」與「特殊點」兩個分頁共用） ---------- */
+
+/**
+ * 宮位欄從哪裡起算：
+ * - lagna：上升所在的星座（在分盤就是上升在那張分盤的星座）
+ * - moon：月亮所在的星座（月亮盤）
+ * - bhava：Bhava 盤的十二宮（依設定的宮位制，看黃經落在哪一段，不看星座）
+ */
+export type HouseBase = "lagna" | "moon" | "bhava";
+
+/** 兩個分頁共用、都可以省略的 props */
+export interface ChartFrameProps {
+  /** 要看哪一張分盤（1 是本命 D1） */
+  varga?: VargaNumber;
+  /** 宮位欄的起算方式；省略時是 lagna */
+  houseBase?: HouseBase;
+}
+
+/** 這張分盤如果選了預設以外的算法，回傳那個算法的名稱 */
+export function vargaMethodLabel(varga: VargaNumber, methodId: string | undefined): string {
+  const list = vargaMethodsOf(varga);
+  const hit = methodId ? list.find((m) => m.id === methodId) : undefined;
+  return hit && hit !== list[0] ? hit.label : "";
+}
+
+/** 分頁右上角的標示：本命 D9、本命 Mo、本命 Bhava */
+export function frameLabel(varga: VargaNumber, houseBase: HouseBase, methodId: string | undefined): string {
+  if (houseBase === "moon") return "本命 Mo";
+  if (houseBase === "bhava") return "本命 Bhava";
+  const note = vargaMethodLabel(varga, methodId);
+  return `本命 D${varga}${note ? `・${note}` : ""}`;
+}
+
+/**
+ * 回傳「這個點落在第幾宮」的函式。shown 是表格上列的黃經（已經換到分盤），natal 是它在本命 D1 的黃經。
+ * 算不出來（沒有上升）時回傳 null。
+ * @param lagnaRashi 上升在這張分盤裡的星座；沒有上升時為 null
+ */
+export function useHouseOf(
+  chart: ChartFacts,
+  houseBase: HouseBase,
+  varga: VargaNumber,
+  lagnaRashi: number | null,
+): (shown: number, natal: number) => number | null {
+  const prefs = usePrefs() ?? DEFAULT_PREFS;
+  if (houseBase === "bhava") {
+    const view = bhavaView(chart, prefs);
+    return (_shown, natal) => (view ? view.houseOf(natal) : null);
+  }
+  const moon = chart.grahas.find((g) => g.id === "moon");
+  const moonRashi = moon ? vargaPositionWith(moon.longitude, varga, prefs.vargaMethods[String(varga)]).rashi : null;
+  const refRashi = houseBase === "moon" ? moonRashi : lagnaRashi;
+  return (shown) => (refRashi === null ? null : houseFrom(refRashi, rashiOf(norm360(shown))));
+}
 
 /* ---------- 演算法選項（「虛星」與「特殊點」兩個分頁共用，存在偏好設定裡） ---------- */
 
@@ -112,8 +175,11 @@ const MOMENT_ZH = { start: "起點", middle: "中點", end: "終點" } as const;
 
 type Loaded = { key: string; data: ChartUpagrahas | null };
 
-export function UpagrahaPanel({ chart, profile }: ExtraPanelProps) {
+export interface UpagrahaPanelProps extends ExtraPanelProps, ChartFrameProps {}
+
+export function UpagrahaPanel({ chart, profile, varga = 1, houseBase = "lagna" }: UpagrahaPanelProps) {
   const term = useTerm();
+  const prefs = usePrefs() ?? DEFAULT_PREFS;
   const { mode, options, key: settingsKey } = useSpecialSettings();
   const [scheme, setScheme] = useState<PartScheme>("eightfold");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -144,8 +210,12 @@ export function UpagrahaPanel({ chart, profile }: ExtraPanelProps) {
   const fallback: UpagrahaItem[] = (Object.entries(sunUpagrahas(sun.longitude)) as [SunUpagrahaKey, number][]).map(
     ([k, lon]) => ({ key: k, longitude: lon, parent: null }),
   );
-  const items = current?.data?.items ?? fallback;
-  const lagnaRashi = chart.lagna ? chart.lagna.rashi : null;
+  // natalItems 是本命 D1 的位置；表格列的是換到目前這張分盤之後的位置（D1 時兩者相同）
+  const natalItems = current?.data?.items ?? fallback;
+  const methodId = prefs.vargaMethods[String(varga)];
+  const view = upagrahasInVarga(natalItems, chart.lagna ? chart.lagna.longitude : null, varga, methodId);
+  const items = view.items;
+  const houseOf = useHouseOf(chart, houseBase, varga, view.lagnaRashi);
   const at = (jd: number) => formatTime(julianDayToUtc(jd), tzId);
 
   function hint(item: UpagrahaItem): string {
@@ -189,7 +259,7 @@ export function UpagrahaPanel({ chart, profile }: ExtraPanelProps) {
           </select>
         </label>
         <span className="spacer" />
-        <span className="muted small">本命 D1</span>
+        <span className="muted small">{frameLabel(varga, houseBase, methodId)}</span>
       </div>
 
       {status}
@@ -209,15 +279,16 @@ export function UpagrahaPanel({ chart, profile }: ExtraPanelProps) {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => {
-              const p = placePoint(item.longitude, lagnaRashi);
+            {items.map((item, index) => {
+              const p = placePoint(item.longitude, null);
+              const house = houseOf(item.longitude, natalItems[index].longitude);
               return (
                 <tr key={item.key}>
                   <th scope="row" title={hint(item)}>
                     {UPAGRAHA_NAME[item.key]}
                   </th>
                   <td className="num">{signDegree(p.rashi, p.degree, term)}</td>
-                  <td className="num">{p.house === null ? "—" : `${p.house}宮`}</td>
+                  <td className="num">{house === null ? "—" : `${house}宮`}</td>
                   <td>{nakshatraName(p.nakshatra.index, term)}</td>
                   <td>
                     <Glyph id={p.nakshatra.lord} />
@@ -241,6 +312,16 @@ export function UpagrahaPanel({ chart, profile }: ExtraPanelProps) {
               .join("；")}
             。
           </p>
+        ) : null}
+        {varga === 1 ? null : (
+          <p>
+            目前看的是 D{varga}：每個虛星都先在本命 D1 算好，再把黃經換到這張分盤（星座、度數、星宿都是分盤裡的位置），宮位從上升在這張分盤的星座起算。下面各段說的公式與時刻都是
+            D1 的算法。
+          </p>
+        )}
+        {houseBase === "moon" ? <p>目前看的是月亮盤：位置與本命 D1 相同，宮位改從月亮所在的星座起算。</p> : null}
+        {houseBase === "bhava" ? (
+          <p>目前看的是 Bhava 盤：位置與本命 D1 相同，宮位改看黃經落在 Bhava 盤十二宮的哪一段（宮位制依「設定」裡 Bhava 盤的選項）。</p>
         ) : null}
         <p>
           前五個只看太陽的黃經（Brihat Parashara Hora Shastra 第 3 章）：Dhuma ＝ 太陽 + 133°20′，Vyatipata ＝ 360° − Dhuma，Parivesha ＝ Vyatipata + 180°，Indrachapa ＝

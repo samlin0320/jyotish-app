@@ -162,9 +162,19 @@ export function chartSpecialPoints(
     minutesSinceSunrise: sunrise.context.minutesSinceSunrise,
     lagnaSun: options.lagnaSunRef === "birth" ? sun : undefined,
     pranapadaSun: options.pranapadaSunRef === "birth" ? sun : undefined,
+    periodFraction: periodFractionOf(sunrise.context, chart.meta.julianDay),
     gulika: combo ? combo.longitude : null,
   });
   return { sunrise, points };
+}
+
+/**
+ * 某個時刻在所屬的白天（日出到日落）或夜晚（日落到次日日出）裡走過的比例，0 到 1。
+ * Savayava Hora／Ghati Lagna 把白天與夜晚各自等分成 30 ghati，用的就是這個比例。
+ */
+export function periodFractionOf(context: DayContext, julianDayUt: number): number {
+  const [start, end] = context.isNight ? [context.sunset, context.nextSunrise] : [context.sunrise, context.sunset];
+  return (julianDayUt - start) / (end - start);
 }
 
 /**
@@ -210,4 +220,32 @@ export function specialPointsInVarga(
     return { ...point, longitude: project(point.longitude).longitude };
   });
   return { lagnaRashi: lagnaPosition.rashi, points: projected };
+}
+
+export interface UpagrahaVargaView {
+  /** 上升在這張分盤裡的星座，表格的宮位由它起算；沒有上升（出生時間不明）時為 null */
+  lagnaRashi: number | null;
+  /** 換到這張分盤之後的各虛星，順序與輸入相同 */
+  items: UpagrahaItem[];
+}
+
+/**
+ * 把本命 D1 的虛星換到第 n 分盤：每個虛星的黃經各自依該分盤的算法換成分盤裡的星座與度數
+ * （先在 D1 算好，再換過去；不是拿分盤裡的太陽或上升重算）。n = 1 時原樣回傳。
+ * @param items chartUpagrahas() 算出的本命 D1 虛星
+ * @param lagna 本命 D1 上升的恆星黃經；出生時間不明時傳 null
+ * @param methodId 這張分盤選用的算法代號；省略時用預設算法
+ */
+export function upagrahasInVarga(
+  items: UpagrahaItem[],
+  lagna: number | null,
+  varga: VargaNumber,
+  methodId?: string | null,
+): UpagrahaVargaView {
+  if (varga === 1) return { lagnaRashi: lagna === null ? null : rashiOf(lagna), items };
+  const project = (longitude: number) => vargaPositionWith(longitude, varga, methodId);
+  return {
+    lagnaRashi: lagna === null ? null : project(lagna).rashi,
+    items: items.map((item) => ({ ...item, longitude: project(item.longitude).longitude })),
+  };
 }

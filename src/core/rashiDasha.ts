@@ -18,10 +18,27 @@
 //   4. Sudasa 的次運把主運星座當成起運星座，照主運的排法（始宮、續宮、果宮）再排一次，套用 Shani、Ketu 的例外。
 //   5. Drig 各組的方向也套用 Shani、Ketu 的例外。
 //   6. 「Guru、Budha、主星」三者分開計數：主星剛好是 Guru 或 Budha 時算兩次。
+// 細部選項（RashiDashaOptions，定義在 rashiDashaOptions.ts）的預設值就是上面這一套；其他選項值的規則：
+//   · 主星只用 Mangal、Shani；擢升落陷不加減；不套用 Shani、Ketu 的例外：字面上的意思，沒有別的變化。
+//   · Sudasa 依三組強弱起運：從 Sree Lagna 所在的星座順數，分成始宮、續宮、果宮三組（各四個星座），
+//     每組從最強的星座起、依起運的方向每隔三個星座排；第一段在出生前已過的部分補在第二輪的同一個星座上。
+//     這時次運有四種排法可選（SUDASA_SUBS）。
+//   · Lagna Kendradi 的順逆改看上升星座：起運星座只會是上升星座或它的對宮，奇偶相同，所以排出來的結果一樣。
+//   · Drig 的 Parasara 排法依 P.V.R. Narasimha Rao 2007 年談 Drigdasa 的文章：每組從帶頭的星座往最近的
+//     被相位星座排（固定星座與奇數的變動星座順行，啟動星座與偶數的變動星座逆行），年數固定是 Sthira Dasha 的
+//     7、8、9 年，只排一輪，不套用 Shani、Ketu 的例外；次運和 Chara 的排法相同。
+//   · Chara 的 K. N. Rao 流派：主運與 Parashara 的排法相同，年數不做擢升落陷的加減，只排一輪；
+//     次運從主運星座的下一個星座起逐宮排、主運星座排最後，主運星座起算的第九個星座是奇足星座則順行。
+//   · Chara 的 Rangacharya 流派沒有找到公開的完整規則，是對照公開的示範命盤歸納出來的：
+//     上升星座是奇數星座則順行；男從上升星座、女從依這個方向數的第四個星座起；主運依起運星座、次運依主運星座
+//     是啟動（逐宮）、固定（每隔六個）、變動（第 1、5、9、2、6、10、3、7、11、4、8、12 個）來排；
+//     主星只用 Mangal、Shani；年數的數法男女不同（見 rangacharyaYears）。
+//     示範命盤的上升星座只有啟動與固定星座，變動星座起運時的順逆與主運排法沒有對照過。
 // Rahu、Ketu 的擢升與落陷各派說法不同，這裡不做加減（與 chart.ts 的處理一致）。
 // Vrischika、Kumbha 的兩顆主星依規則分不出強弱時（例如兩顆在同一個星座），採用原本的主星（Mangal、Shani），
 // 並在結果裡註明（tiedCoLords）。
 import { DAY_MS, EXALTATION, RASHI_LORDS } from "./constants";
+import { validRashiDashaOptions, type RashiDashaOptions } from "./rashiDashaOptions";
 import type { ChartFacts, GrahaId } from "./types";
 import { norm360 } from "./zodiac";
 
@@ -35,14 +52,6 @@ export const RASHI_DASHA_NAMES: Record<RashiDashaId, string> = {
   drig: "Drig",
   chara: "Chara",
 };
-
-export interface RashiDashaOptions {
-  /**
-   * Vrischika、Kumbha 的主星怎麼取：
-   * "stronger"（預設）比較兩顆主星的強弱；"traditional" 一律用 Mangal、Shani。
-   */
-  coLords?: "stronger" | "traditional";
-}
 
 /** 一個主運：星座、起訖時間，以及它的十二個次運的星座順序 */
 export interface RashiDashaSpan {
@@ -68,7 +77,35 @@ export interface RashiDashaPlan {
   spans: RashiDashaSpan[];
   /** 兩顆主星分不出強弱、改用原本主星的星座（只會是 Vrischika 7 或 Kumbha 10）；沒有時是空陣列 */
   tiedCoLords: readonly number[];
+  /** 起運星座是怎麼定的 */
+  seedBasis: RashiSeedBasis;
+  /** 各星座的主星是怎麼定的，索引 0 = Mesha */
+  lordReasons: readonly RashiLordReason[];
+  /** 排了幾輪 */
+  cycles: 1 | 2;
 }
+
+/**
+ * 起運星座的依據：上升與第七宮較強者、Sree Lagna 所在的星座、Sree Lagna 的始宮裡最強的星座、
+ * 第九宮、上升星座、從上升星座依順逆方向數的第四個星座
+ */
+export type RashiSeedBasis = "strongerOfLagnaSeventh" | "sreeLagna" | "strongestKendra" | "ninthHouse" | "lagna" | "fourthFromLagna";
+
+/**
+ * 星座主星的依據。single：只有一顆主星；traditional：設定為只用 Mangal、Shani。
+ * 其餘是 Vrischika、Kumbha 比較兩顆主星時分出勝負的那一項（依 strongerCoLord 的順序），tied 是全部相同。
+ */
+export type RashiLordReason =
+  | "single"
+  | "traditional"
+  | "bothInSign"
+  | "otherInSign"
+  | "occupants"
+  | "aspects"
+  | "exalted"
+  | "modality"
+  | "years"
+  | "tied";
 
 // ── 星座的性質 ──────────────────────────────────────────────────────────────
 
@@ -99,6 +136,11 @@ const STEP_KENDRADI = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11];
 /** 第 1、5、9 個各自帶出的始宮：第 1、4、7、10、5、8、11、2、9、12、3、6 個 */
 const STEP_TRINE_KENDRAS = [0, 3, 6, 9, 4, 7, 10, 1, 8, 11, 2, 5];
 
+/** 第 2、3……12 個，最後回到第 1 個 */
+const STEP_FROM_NEXT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
+/** 三方一組一組排：第 1、5、9、2、6、10、3、7、11、4、8、12 個 */
+const STEP_TRINE_GROUPS = [0, 4, 8, 1, 5, 9, 2, 6, 10, 3, 7, 11];
+
 function sequence(seed: number, steps: readonly number[], forward: boolean): number[] {
   return steps.map((step) => wrap(seed + (forward ? step : -step)));
 }
@@ -114,8 +156,23 @@ interface Context {
   lordCache: (GrahaId | "pending" | undefined)[];
   /** 兩顆主星分不出強弱的星座 */
   tiedCoLords: Set<number>;
-  /** Vrischika、Kumbha 是否比較兩顆主星 */
-  compareCoLords: boolean;
+  /** Vrischika、Kumbha 的主星是哪一項比出來的 */
+  lordReasons: Partial<Record<number, RashiLordReason>>;
+  options: RashiDashaOptions;
+}
+
+/** 依體系把用不到的選項收斂成固定值：Chara 沒有 Shani、Ketu 的例外；各流派自己規定的項目不受其他選項影響 */
+function effectiveOptions(system: RashiDashaId, options: RashiDashaOptions): RashiDashaOptions {
+  if (system === "chara") {
+    const base = { ...options, directionExceptions: false };
+    if (options.charaSchool === "knRao") return { ...base, dignityYears: false };
+    if (options.charaSchool === "rangacharya") return { ...base, dignityYears: false, coLords: "traditional" };
+    return base;
+  }
+  if (system === "drig" && options.drigGrouping === "parasara") {
+    return { ...options, dignityYears: false, directionExceptions: false };
+  }
+  return options;
 }
 
 function contextOf(facts: ChartFacts, options: RashiDashaOptions): Context {
@@ -127,8 +184,7 @@ function contextOf(facts: ChartFacts, options: RashiDashaOptions): Context {
     rashiOf[g.id] = g.rashi;
     degreeOf[g.id] = g.degree;
   }
-  const compareCoLords = options.coLords !== "traditional";
-  return { occupants, rashiOf, degreeOf, lordCache: [], tiedCoLords: new Set(), compareCoLords };
+  return { occupants, rashiOf, degreeOf, lordCache: [], tiedCoLords: new Set(), lordReasons: {}, options };
 }
 
 const isExalted = (ctx: Context, graha: GrahaId) => EXALTATION[graha]?.rashi === ctx.rashiOf[graha];
@@ -163,7 +219,7 @@ const CO_LORD: Partial<Record<number, GrahaId>> = { 7: "ketu", 10: "rahu" };
 function lordOf(ctx: Context, rashi: number): GrahaId {
   const primary = RASHI_LORDS[rashi];
   const second = CO_LORD[rashi];
-  if (!second || !ctx.compareCoLords) return primary;
+  if (!second || ctx.options.coLords === "traditional") return primary;
   const cached = ctx.lordCache[rashi];
   // 兩個雙主星座互相要用到對方的主星時，回頭的那一次用原本的主星，避免無窮遞迴
   if (cached === "pending") return primary;
@@ -177,23 +233,27 @@ function lordOf(ctx: Context, rashi: number): GrahaId {
 function strongerCoLord(ctx: Context, rashi: number, a: GrahaId, b: GrahaId): GrahaId {
   const ra = ctx.rashiOf[a];
   const rb = ctx.rashiOf[b];
-  if (ra === rashi && rb === rashi) return a;
-  if (ra === rashi) return b;
-  if (rb === rashi) return a;
-  const tests: ((graha: GrahaId, at: number) => number)[] = [
-    (_, at) => ctx.occupants[at].length,
-    (_, at) => aspectScore(ctx, at, lordOf(ctx, at)),
-    (graha) => (isExalted(ctx, graha) ? 1 : 0),
-    (_, at) => modalityOf(at),
-    (graha) => yearsFor(ctx, rashi, graha),
+  const decided = (reason: RashiLordReason, lord: GrahaId) => {
+    ctx.lordReasons[rashi] = reason;
+    return lord;
+  };
+  if (ra === rashi && rb === rashi) return decided("bothInSign", a);
+  if (ra === rashi) return decided("otherInSign", b);
+  if (rb === rashi) return decided("otherInSign", a);
+  const tests: [RashiLordReason, (graha: GrahaId, at: number) => number][] = [
+    ["occupants", (_, at) => ctx.occupants[at].length],
+    ["aspects", (_, at) => aspectScore(ctx, at, lordOf(ctx, at))],
+    ["exalted", (graha) => (isExalted(ctx, graha) ? 1 : 0)],
+    ["modality", (_, at) => modalityOf(at)],
+    ["years", (graha) => yearsFor(ctx, rashi, graha)],
   ];
-  for (const test of tests) {
+  for (const [reason, test] of tests) {
     const va = test(a, ra);
     const vb = test(b, rb);
-    if (va !== vb) return va > vb ? a : b;
+    if (va !== vb) return decided(reason, va > vb ? a : b);
   }
   ctx.tiedCoLords.add(rashi);
-  return a;
+  return decided("tied", a);
 }
 
 /** 以指定的主星計算星座的年數 */
@@ -201,6 +261,7 @@ function yearsFor(ctx: Context, rashi: number, lord: GrahaId): number {
   const at = ctx.rashiOf[lord];
   if (at === rashi) return 12;
   const counted = ODD_FOOTED[rashi] ? wrap(at - rashi) : wrap(rashi - at);
+  if (!ctx.options.dignityYears) return counted;
   return counted + (isExalted(ctx, lord) ? 1 : 0) - (isDebilitated(ctx, lord) ? 1 : 0);
 }
 
@@ -231,8 +292,27 @@ function strongerRashi(ctx: Context, a: number, b: number): number {
   return a;
 }
 
+/** Sthira Dasha 的固定年數：啟動 7、固定 8、變動 9 */
+const STHIRA_YEARS = [7, 8, 9];
+
+/**
+ * Rangacharya 流派的年數（由參考站的畫面歸納）。主星在自己的星座一律 12 年。
+ * 男：從主星所在的星座數到這個星座，頭尾都算；主星在奇數星座順數、在偶數星座逆數。
+ * 女：從這個星座數到主星所在的星座再減一；偶數星座順數、奇數星座逆數；主星在第七個星座是 10 年。
+ */
+function rangacharyaYears(ctx: Context, rashi: number, lord: GrahaId): number {
+  const at = ctx.rashiOf[lord];
+  if (at === rashi) return 12;
+  if (ctx.options.rangacharyaGender === "female") {
+    if (wrap(at - rashi) === 6) return 10;
+    return isOddRashi(rashi) ? wrap(rashi - at) : wrap(at - rashi);
+  }
+  return (isOddRashi(at) ? wrap(rashi - at) : wrap(at - rashi)) + 1;
+}
+
 /** 順逆的例外：星座裡有 Shani 一律順行；有 Ketu 則與原本的方向相反 */
 function withExceptions(ctx: Context, rashi: number, forward: boolean): boolean {
+  if (!ctx.options.directionExceptions) return forward;
   if (ctx.occupants[rashi].includes("saturn")) return true;
   if (ctx.occupants[rashi].includes("ketu")) return !forward;
   return forward;
@@ -257,15 +337,49 @@ function sudasaSubs(ctx: Context, dasha: number): number[] {
   return sequence(dasha, STEP_KENDRADI, withExceptions(ctx, dasha, isOddRashi(dasha)));
 }
 
+/** 從主運星座起逐宮排 */
+function regularSubs(ctx: Context, dasha: number): number[] {
+  return sequence(dasha, STEP_REGULAR, withExceptions(ctx, dasha, isOddRashi(dasha)));
+}
+
+/** 從主運星座與對宮較強者起，始宮、續宮、果宮 */
+function strongerKendradiSubs(ctx: Context, dasha: number): number[] {
+  const strong = strongerRashi(ctx, dasha, wrap(dasha + 6));
+  return sequence(strong, STEP_KENDRADI, withExceptions(ctx, strong, isOddRashi(strong)));
+}
+
+const SUDASA_SUBS: Record<RashiDashaOptions["sudasaSubOrder"], (ctx: Context, dasha: number) => number[]> = {
+  lordOfStronger: narayanaSubs,
+  dashaKendradi: sudasaSubs,
+  dashaRegular: regularSubs,
+  strongerKendradi: strongerKendradiSubs,
+};
+
+/** 從下一個星座起逐宮排、主運星座排最後；主運星座起算的第九個星座是奇足星座則順行 */
+function nextSignSubs(_ctx: Context, dasha: number): number[] {
+  return sequence(dasha, STEP_FROM_NEXT, ODD_FOOTED[wrap(dasha + 8)]);
+}
+
+/** 從主運星座起，啟動星座逐宮排、固定星座每隔六個、變動星座依三方排；奇數星座順行 */
+function modalitySubs(_ctx: Context, dasha: number): number[] {
+  const steps = [STEP_REGULAR, STEP_SIXTH, STEP_TRINE_GROUPS][modalityOf(dasha)];
+  return sequence(dasha, steps, isOddRashi(dasha));
+}
+
 // ── 主運的順序 ──────────────────────────────────────────────────────────────
 
 interface MainOrder {
   seed: number;
+  basis: RashiSeedBasis;
   forward: boolean;
   order: number[];
   /** 第一段在出生時已經過去的比例 */
   elapsed: number;
   subs: (ctx: Context, dasha: number) => number[];
+  /** 只排一輪（預設兩輪） */
+  singleCycle?: boolean;
+  /** 第一段在出生前已過的部分，補在第二輪同一個星座上 */
+  carryElapsed?: boolean;
 }
 
 /** Sree Lagna：上升點加上「月亮在所在的宿裡走過的比例」乘以 360° */
@@ -278,15 +392,34 @@ export function sreeLagna(facts: ChartFacts): number | null {
 function mainOrder(system: RashiDashaId, facts: ChartFacts, ctx: Context, lagna: number): MainOrder {
   if (system === "chara") {
     // 從上升星座起逐宮排；第九宮是奇足星座則順行
+    const school = ctx.options.charaSchool;
+    if (school === "rangacharya") {
+      // 上升星座是奇數星座則順行；男從上升星座、女從依這個方向數的第四個星座起。
+      // 排法看起運星座：啟動星座逐宮排、固定星座每隔六個、變動星座依三方排
+      const forward = isOddRashi(lagna);
+      const seed = ctx.options.rangacharyaGender === "female" ? wrap(lagna + (forward ? 3 : -3)) : lagna;
+      const steps = [STEP_REGULAR, STEP_SIXTH, STEP_TRINE_GROUPS][modalityOf(seed)];
+      const basis = seed === lagna ? "lagna" : "fourthFromLagna";
+      return { seed, basis, forward, order: sequence(seed, steps, forward), elapsed: 0, subs: modalitySubs };
+    }
     const forward = ODD_FOOTED[wrap(lagna + 8)];
-    return { seed: lagna, forward, order: sequence(lagna, STEP_REGULAR, forward), elapsed: 0, subs: charaSubs };
+    const order = sequence(lagna, STEP_REGULAR, forward);
+    const subs = school === "knRao" ? nextSignSubs : charaSubs;
+    return { seed: lagna, basis: "lagna", forward, order, elapsed: 0, subs, singleCycle: school === "knRao" };
   }
   if (system === "sudasa") {
     // 從 Sree Lagna 所在的星座起，始宮、續宮、果宮；奇數星座順行。第一段已過的比例是 Sree Lagna 在星座內走過的比例
     const sl = sreeLagna(facts) ?? 0;
-    const seed = Math.min(11, Math.floor(sl / 30));
-    const forward = withExceptions(ctx, seed, isOddRashi(seed));
-    return { seed, forward, order: sequence(seed, STEP_KENDRADI, forward), elapsed: sl / 30 - seed, subs: sudasaSubs };
+    const slRashi = Math.min(11, Math.floor(sl / 30));
+    const forward = withExceptions(ctx, slRashi, isOddRashi(slRashi));
+    const elapsed = sl / 30 - slRashi;
+    if (ctx.options.sudasaStart === "kendraStrength") {
+      const order = byGroupStrength(ctx, slRashi, forward);
+      const subs = SUDASA_SUBS[ctx.options.sudasaSubOrder];
+      return { seed: order[0], basis: "strongestKendra", forward, order, elapsed, subs, carryElapsed: true };
+    }
+    const order = sequence(slRashi, STEP_KENDRADI, forward);
+    return { seed: slRashi, basis: "sreeLagna", forward, order, elapsed, subs: sudasaSubs };
   }
   if (system === "drig") {
     // 第九、十、十一宮各帶一組：該宮的星座，接著它以 Rashi Drishti 看到的三個星座；
@@ -295,23 +428,47 @@ function mainOrder(system: RashiDashaId, facts: ChartFacts, ctx: Context, lagna:
     let firstForward = true;
     [8, 9, 10].forEach((house, index) => {
       const leader = wrap(lagna + house);
-      const forward = withExceptions(ctx, leader, ODD_FOOTED[leader]);
+      const forward = withExceptions(ctx, leader, drigForward(ctx, leader));
       if (index === 0) firstForward = forward;
       order.push(...sequence(leader, STEP_REGULAR, forward).filter((r) => r === leader || rashiAspects(leader, r)));
     });
-    return { seed: order[0], forward: firstForward, order, elapsed: 0, subs: narayanaSubs };
+    const parasara = ctx.options.drigGrouping === "parasara";
+    const subs = parasara ? charaSubs : narayanaSubs;
+    return { seed: order[0], basis: "ninthHouse", forward: firstForward, order, elapsed: 0, subs, singleCycle: parasara };
   }
   // Narayana、Lagna Kendradi：從上升與第七宮較強者起
   const seed = strongerRashi(ctx, lagna, wrap(lagna + 6));
-  const saturn = ctx.occupants[seed].includes("saturn");
-  const ketu = ctx.occupants[seed].includes("ketu");
+  const saturn = ctx.options.directionExceptions && ctx.occupants[seed].includes("saturn");
+  const ketu = ctx.options.directionExceptions && ctx.occupants[seed].includes("ketu");
   if (system === "lagnaKendradi") {
-    // 起運星座是奇數星座則順行，套用 Shani、Ketu 的例外；始宮、續宮、果宮
-    const forward = withExceptions(ctx, seed, isOddRashi(seed));
-    return { seed, forward, order: sequence(seed, STEP_KENDRADI, forward), elapsed: 0, subs: narayanaSubs };
+    // 參照的星座（預設是起運星座）是奇數星座則順行，套用 Shani、Ketu 的例外；始宮、續宮、果宮
+    const reference = ctx.options.kendradiReference === "lagna" ? lagna : seed;
+    const forward = withExceptions(ctx, seed, isOddRashi(reference));
+    const order = sequence(seed, STEP_KENDRADI, forward);
+    return { seed, basis: "strongerOfLagnaSeventh", forward, order, elapsed: 0, subs: narayanaSubs };
   }
   const forward = narayanaForward(seed, saturn, ketu);
-  return { seed, forward, order: narayanaOrder(seed, saturn, ketu), elapsed: 0, subs: narayanaSubs };
+  const order = narayanaOrder(seed, saturn, ketu);
+  return { seed, basis: "strongerOfLagnaSeventh", forward, order, elapsed: 0, subs: narayanaSubs };
+}
+
+/** Drig 一組裡往哪個方向找：預設看帶頭的星座是不是奇足；另一種排法是固定星座與奇數的變動星座順行、其餘逆行 */
+function drigForward(ctx: Context, leader: number): boolean {
+  if (ctx.options.drigGrouping === "footed") return ODD_FOOTED[leader];
+  const kind = modalityOf(leader);
+  return kind === 1 || (kind === 2 && isOddRashi(leader));
+}
+
+/**
+ * 從基準星座起算的始宮、續宮、果宮三組（各四個星座），每組從最強的星座起，依方向每隔三個星座排。
+ * 三組一律從基準星座順數來分（第 2、5、8、11 個是續宮），方向只影響組內的先後。
+ */
+function byGroupStrength(ctx: Context, base: number, forward: boolean): number[] {
+  return [0, 1, 2].flatMap((offset) => {
+    const members = [0, 3, 6, 9].map((step) => wrap(base + offset + step));
+    const strongest = members.reduce((best, rashi) => strongerRashi(ctx, best, rashi));
+    return sequence(strongest, [0, 3, 6, 9], forward);
+  });
 }
 
 /** Narayana 主運的方向：起運星座起算的第九個星座是奇足星座則順行；起運星座有 Shani 一律順行，有 Ketu 則反向 */
@@ -331,6 +488,12 @@ export function narayanaOrder(seed: number, saturn: boolean, ketu: boolean): num
   return sequence(seed, steps, narayanaForward(seed, saturn, ketu));
 }
 
+function yearsOf(system: RashiDashaId, ctx: Context, rashi: number, lord: GrahaId): number {
+  if (system === "drig" && ctx.options.drigGrouping === "parasara") return STHIRA_YEARS[modalityOf(rashi)];
+  if (system === "chara" && ctx.options.charaSchool === "rangacharya") return rangacharyaYears(ctx, rashi, lord);
+  return yearsFor(ctx, rashi, lord);
+}
+
 /**
  * 排出某一種星座運的兩輪主運。
  * @returns 出生時間不明（沒有上升點）時回傳 null：這五種都要從上升點起算
@@ -339,26 +502,47 @@ export function rashiDashaPlan(
   facts: ChartFacts,
   system: RashiDashaId,
   yearDays: number,
-  options: RashiDashaOptions = {},
+  options: Partial<RashiDashaOptions> = {},
 ): RashiDashaPlan | null {
   if (!facts.lagna) return null;
-  const ctx = contextOf(facts, options);
+  // 沒給、給 undefined 或不認得的值都當成預設值
+  const ctx = contextOf(facts, effectiveOptions(system, validRashiDashaOptions(options)));
   const main = mainOrder(system, facts, ctx, facts.lagna.rashi);
   const lords = STEP_REGULAR.map((rashi) => lordOf(ctx, rashi));
-  const years = STEP_REGULAR.map((rashi) => yearsFor(ctx, rashi, lords[rashi]));
+  const years = STEP_REGULAR.map((rashi) => yearsOf(system, ctx, rashi, lords[rashi]));
   const yearMs = yearDays * DAY_MS;
   const spans: RashiDashaSpan[] = [];
   let cursor = facts.meta.utc;
-  for (let cycle = 0; cycle < 2; cycle++) {
+  let carried: { rashi: number; length: number } | null = null;
+  const cycles = main.singleCycle ? 1 : 2;
+  for (let cycle = 0; cycle < cycles; cycle++) {
     for (const rashi of main.order) {
-      const length = (cycle === 0 ? years[rashi] : 12 - years[rashi]) * yearMs;
+      const carry: number = cycle === 1 && carried?.rashi === rashi ? carried.length : 0;
+      const length: number = (cycle === 0 ? years[rashi] : 12 - years[rashi]) * yearMs + carry;
       if (length <= 0) continue;
       // 起運餘額只扣在第一個有年數的主運上
-      if (spans.length === 0) cursor -= main.elapsed * length;
+      if (spans.length === 0) {
+        cursor -= main.elapsed * length;
+        if (main.carryElapsed) carried = { rashi, length: main.elapsed * length };
+      }
       spans.push({ rashi, start: cursor, end: cursor + length, subRashis: main.subs(ctx, rashi) });
       cursor += length;
     }
   }
   const tiedCoLords = [...ctx.tiedCoLords].sort((a, b) => a - b);
-  return { system, seed: main.seed, forward: main.forward, order: main.order, years, lords, spans, tiedCoLords };
+  const fallback: RashiLordReason = ctx.options.coLords === "traditional" ? "traditional" : "single";
+  const lordReasons = STEP_REGULAR.map((rashi) => ctx.lordReasons[rashi] ?? (CO_LORD[rashi] ? fallback : "single"));
+  return {
+    system,
+    seed: main.seed,
+    forward: main.forward,
+    order: main.order,
+    years,
+    lords,
+    spans,
+    tiedCoLords,
+    seedBasis: main.basis,
+    lordReasons,
+    cycles: main.singleCycle ? 1 : 2,
+  };
 }

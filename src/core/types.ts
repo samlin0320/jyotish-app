@@ -156,6 +156,8 @@ export interface YogaResult {
   because: YogaReason[];
   /** 減輕或例外條件 */
   notes: YogaReason[];
+  /** 這條規則檢查到的星體（不論成立與否）；較舊的資料沒有 */
+  involved?: GrahaId[];
 }
 
 export interface YogaReason {

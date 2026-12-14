@@ -1,11 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「大運」分頁：可以選體系、起點與顯示樣式。
 // 表格樣式列出主運與次運；樹狀樣式可以逐層點開。
+// Narayana 等五種星座運另外有「計算選項與判定依據」：可以改細部算法，並列出起運星座與各星座的主星、年數是怎麼定的。
 "use client";
 
 import { useMemo, useState } from "react";
 import { DAY_MS } from "@/core/constants";
-import { DASHA_START_POINTS, DASHA_SYSTEMS, computeDasha, dashaSystemInfo, type DashaResult } from "@/core/dashaSystems";
+import {
+  DASHA_START_POINTS,
+  DASHA_SYSTEMS,
+  computeDasha,
+  dashaSystemInfo,
+  isRashiDashaId,
+  type DashaResult,
+  type RashiDashaBasis,
+} from "@/core/dashaSystems";
+import type { RashiDashaId, RashiLordReason, RashiSeedBasis } from "@/core/rashiDasha";
+import { validRashiDashaOptions, type RashiDashaOptions } from "@/core/rashiDashaOptions";
 import type { ChartFacts, GrahaId } from "@/core/types";
 import {
   DASHA_LEVEL_NAME,
@@ -19,8 +30,84 @@ import {
   type AnyDashaPeriod,
 } from "@/lib/dashaView";
 import { formatDate, formatDateTime, formatSpan } from "@/lib/format";
-import { RASHI_ZH } from "@/lib/names";
+import { GRAHA_ZH, RASHI_ZH } from "@/lib/names";
 import { DEFAULT_PREFS, setPrefs, usePrefs } from "@/lib/storage";
+import { RashiDashaSettings } from "../settings/rashi-dasha-settings";
+
+const saveRashiOptions = (value: RashiDashaOptions) => setPrefs({ rashiDasha: value });
+
+const SEED_BASIS_TEXT: Record<RashiSeedBasis, string> = {
+  strongerOfLagnaSeventh: "上升星座與第七宮裡較強的一個",
+  sreeLagna: "Sree Lagna 所在的星座",
+  strongestKendra: "Sree Lagna 的始宮裡最強的星座",
+  ninthHouse: "第九宮",
+  lagna: "上升星座",
+  fourthFromLagna: "從上升星座依順逆方向數的第四個星座",
+};
+
+/** 天蠍座、水瓶座的主星是怎麼選出來的；只有一顆主星的星座不用說明 */
+const LORD_REASON_TEXT: Record<RashiLordReason, string> = {
+  single: "",
+  traditional: "設定為只用火星、土星",
+  bothInSign: "兩顆主星都在這個星座",
+  otherInSign: "另一顆主星就在這個星座",
+  occupants: "同座的星較多",
+  aspects: "木星、水星與所在星座主星的同座或相位較多",
+  exalted: "擢升",
+  modality: "所在星座的性質較強（變動 > 固定 > 啟動）",
+  years: "算出來的年數較長",
+  tied: "分不出強弱，用原本的主星",
+};
+
+function RashiBasis({
+  system,
+  basis,
+  options,
+}: {
+  system: RashiDashaId;
+  basis: RashiDashaBasis | undefined;
+  options: RashiDashaOptions;
+}) {
+  return (
+    <details className="settings-group">
+      <summary>計算選項與判定依據</summary>
+      <div className="stack">
+        <RashiDashaSettings system={system} value={options} onChange={saveRashiOptions} idPrefix="dasha-panel" />
+        {basis ? (
+          <>
+            <p className="muted small">
+              從{RASHI_ZH[basis.seed]}起運（{SEED_BASIS_TEXT[basis.seedBasis]}），
+              {system === "drig" ? `第一組${basis.forward ? "順" : "逆"}行，三組的方向各自決定` : basis.forward ? "順行" : "逆行"}
+              。{basis.cycles === 2 ? "排兩輪，第二輪每個星座是 12 年減第一輪的年數。" : "只排一輪。"}
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">星座</th>
+                    <th scope="col">主星</th>
+                    <th scope="col">第一輪年數</th>
+                    <th scope="col">主星怎麼選的</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {basis.years.map((years, rashi) => (
+                    <tr key={rashi}>
+                      <th scope="row">{RASHI_ZH[rashi]}</th>
+                      <td>{GRAHA_ZH[basis.lords[rashi]]}</td>
+                      <td>{years}</td>
+                      <td>{LORD_REASON_TEXT[basis.lordReasons[rashi]]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </details>
+  );
+}
 
 interface Shared {
   chart: ChartFacts;
@@ -152,7 +239,15 @@ export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: numbe
   const system = validDashaSystem(prefs.dashaSystem);
   const start = validDashaStart(prefs.dashaStart);
   const info = dashaSystemInfo(system);
-  const result = useMemo(() => computeDasha(chart, system, start, chart.meta.dashaYearDays, 2), [chart, system, start]);
+  const storedOptions = prefs.rashiDasha;
+  const rashiOptions = useMemo(() => validRashiDashaOptions(storedOptions), [storedOptions]);
+  const result = useMemo(
+    () => computeDasha(chart, system, start, chart.meta.dashaYearDays, 2, rashiOptions),
+    [chart, system, start, rashiOptions],
+  );
+  const rashiSystem = isRashiDashaId(system) ? system : null;
+  const basis = result?.lordKind === "rashi" ? result.basis : undefined;
+  const rashiBasis = rashiSystem ? <RashiBasis system={rashiSystem} basis={basis} options={rashiOptions} /> : null;
 
   const controls = (
     <div className="row dasha-controls">
@@ -254,7 +349,7 @@ export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: numbe
         <p className="muted small">
           {info.usesStartPoint
             ? `這一輪共約 ${cycleYears} 年，從${DASHA_START_LABEL[start]}所在的星宿起算。`
-            : `兩輪共約 ${cycleYears} 年；起運的星座、順序與各星座的年數由命盤配置決定，不看「起點」設定。這個體系只排主運與次運兩層。`}
+            : `${basis?.cycles === 1 ? "這一輪" : "兩輪"}共約 ${cycleYears} 年；起運的星座、順序與各星座的年數由命盤配置決定，不看「起點」設定。這個體系只排主運與次運兩層。`}
           日期以出生地的時區顯示，一年以 {result.yearDays} 天計（可在設定頁更改）。
           {prefs.dashaStyle === "tree" ? `點一段可以展開下一層，最多到第 ${treeDepth} 層。` : ""}
         </p>
@@ -264,6 +359,7 @@ export function DashaPanel({ chart, now, tzId }: { chart: ChartFacts; now: numbe
             {tiedCoLords.map((rashi) => (rashi === 7 ? "Mangal" : "Shani")).join("、")}）來排。
           </p>
         ) : null}
+        {rashiBasis}
         {prefs.dashaStyle === "tree" ? <DashaTree shared={shared} periods={result.periods} /> : <DashaTable shared={shared} />}
         <p className="muted small">
           各主運的長度：

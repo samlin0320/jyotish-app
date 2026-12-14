@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
+import { DEFAULT_RASHI_DASHA_OPTIONS } from "@/core/rashiDashaOptions";
 import { DEFAULT_PREFS, mergePrefs } from "./storage";
+
+describe("mergePrefs：星座大運的細部選項", () => {
+  it("沒存過就用預設；存壞了的欄位退回預設，其餘照留", () => {
+    expect(mergePrefs({}).rashiDasha).toEqual(DEFAULT_RASHI_DASHA_OPTIONS);
+    const broken = mergePrefs({ rashiDasha: { ...DEFAULT_RASHI_DASHA_OPTIONS, charaSchool: "不存在的流派" } as never });
+    expect(broken.rashiDasha).toEqual(DEFAULT_RASHI_DASHA_OPTIONS);
+    expect(mergePrefs({ rashiDasha: "壞掉" as never }).rashiDasha).toEqual(DEFAULT_RASHI_DASHA_OPTIONS);
+  });
+});
 
 describe("mergePrefs", () => {
   it("沒存過的欄位用預設值", () => {

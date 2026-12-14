@@ -8,18 +8,22 @@ import { utcToJulianDay } from "../time";
 import type { ChartSettings } from "../types";
 import { vargaMethodsOf, vargaPositionWith } from "../vargaMethods";
 import { angularDistance, norm360, rashiOf } from "../zodiac";
-import { chartSpecialPoints, chartUpagrahas, specialPointsInVarga } from "./specialChart";
+import { chartSpecialPoints, chartUpagrahas, periodFractionOf, specialPointsInVarga, upagrahasInVarga } from "./specialChart";
 import {
+  SAVAYAVA_GHATI_SPAN,
+  SAVAYAVA_HORA_SPAN,
   bhriguBindu,
   computeSpecialPoints,
   induLagnaRashi,
   movingLagna,
   pranapadaLagna,
+  savayavaLagna,
   sreeLagna,
   varnadaRashi,
   type SpecialPointsInput,
 } from "./specialPoints";
 import { createSpecialAstro, findDayContext, type SpecialAstro } from "./specialSunrise";
+import type { UpagrahaItem } from "./upagraha";
 
 // 星座代號：0 牡羊、1 金牛、2 雙子、3 巨蟹、4 獅子、5 處女、6 天秤、7 天蠍、8 射手、9 摩羯、10 水瓶、11 雙魚
 
@@ -368,6 +372,127 @@ describe("specialPointsInVarga：把特殊點換到分盤（虛構）", () => {
   });
 });
 
+describe("Savayava Hora／Ghati Lagna（虛構）", () => {
+  it("上升在奇數星座（牡羊 10°）：順數。走了白天的四分之一，Hora 前進 90°、Ghati 前進 225°", () => {
+    expect(savayavaLagna(10, 0.25, SAVAYAVA_HORA_SPAN)).toBeCloseTo(100, 9);
+    expect(savayavaLagna(10, 0.25, SAVAYAVA_GHATI_SPAN)).toBeCloseTo(235, 9);
+  });
+
+  it("上升在偶數星座（金牛 10°）：逆數，退回去同樣的角度", () => {
+    expect(savayavaLagna(40, 0.25, SAVAYAVA_HORA_SPAN)).toBeCloseTo(310, 9); // 40 − 90
+    expect(savayavaLagna(40, 0.25, SAVAYAVA_GHATI_SPAN)).toBeCloseTo(175, 9); // 40 − 225
+  });
+
+  it("剛日出（或剛日落）時兩者都在上升；整段走完時 Hora 繞回上升、Ghati 在上升的正對面", () => {
+    for (const lagna of [10, 40]) {
+      expect(savayavaLagna(lagna, 0, SAVAYAVA_HORA_SPAN)).toBeCloseTo(lagna, 9);
+      expect(savayavaLagna(lagna, 0, SAVAYAVA_GHATI_SPAN)).toBeCloseTo(lagna, 9);
+      expect(angularDistance(savayavaLagna(lagna, 1, SAVAYAVA_HORA_SPAN), lagna)).toBeCloseTo(0, 9);
+      expect(angularDistance(savayavaLagna(lagna, 1, SAVAYAVA_GHATI_SPAN), lagna + 180)).toBeCloseTo(0, 9);
+    }
+  });
+
+  it("上升剛好在星座交界：0° 算牡羊（奇數，順數），30° 算金牛（偶數，逆數）", () => {
+    expect(savayavaLagna(0, 0.25, SAVAYAVA_HORA_SPAN)).toBeCloseTo(90, 9);
+    expect(savayavaLagna(30, 0.25, SAVAYAVA_HORA_SPAN)).toBeCloseTo(300, 9);
+  });
+
+  it("1 ghati（三十分之一）：Ghati 剛好走一個星座，Hora 走 12°", () => {
+    expect(savayavaLagna(10, 1 / 30, SAVAYAVA_GHATI_SPAN)).toBeCloseTo(40, 9);
+    expect(savayavaLagna(10, 1 / 30, SAVAYAVA_HORA_SPAN)).toBeCloseTo(22, 9);
+  });
+
+  it("periodFractionOf：白天看日出到日落，夜晚從日落重新起算、看日落到次日日出", () => {
+    // 日出 100.0、日落 100.5、次日日出 101.0（儒略日，虛構）
+    const day = { sunrise: 100, sunset: 100.5, nextSunrise: 101, weekday: 0, minutesSinceSunrise: 0 };
+    expect(periodFractionOf({ ...day, isNight: false }, 100.125)).toBeCloseTo(0.25, 9);
+    expect(periodFractionOf({ ...day, isNight: true }, 100.875)).toBeCloseTo(0.75, 9);
+    // 白天比夜晚短時（日落 100.4）：同樣的鐘點，白天的比例變大
+    expect(periodFractionOf({ ...day, sunset: 100.4, isNight: false }, 100.1)).toBeCloseTo(0.25, 9);
+    expect(periodFractionOf({ ...day, sunset: 100.4, isNight: true }, 100.7)).toBeCloseTo(0.5, 9);
+    // 剛好日出、剛好日落都是 0；日出前一刻接近 1
+    expect(periodFractionOf({ ...day, isNight: false }, 100)).toBe(0);
+    expect(periodFractionOf({ ...day, isNight: true }, 100.5)).toBe(0);
+    expect(periodFractionOf({ ...day, isNight: true }, 100.999)).toBeCloseTo(0.998, 9);
+  });
+
+  const input: SpecialPointsInput = {
+    lagna: 40,
+    sun: 20,
+    moon: 30,
+    mars: 40,
+    jupiter: 50,
+    venus: 60,
+    rahu: 70,
+    sunAtSunrise: 19.75,
+    minutesSinceSunrise: 100,
+    gulika: 80,
+  };
+
+  it("給了 periodFraction 才列這兩項，排在 Indu Lagna 後面、Varnada 前面；不受起算的太陽影響", () => {
+    expect(computeSpecialPoints(input)).toHaveLength(35);
+    expect(computeSpecialPoints({ ...input, periodFraction: null })).toHaveLength(35);
+    const points = computeSpecialPoints({ ...input, periodFraction: 0.25 });
+    expect(points).toHaveLength(37);
+    expect(points.slice(6, 10).map((p) => p.key)).toEqual(["induLagna", "savayavaHoraLagna", "savayavaGhatiLagna", "v1"]);
+    expect(points[7]).toEqual({ key: "savayavaHoraLagna", group: "lagna", longitude: 310 });
+    expect(points[8]).toEqual({ key: "savayavaGhatiLagna", group: "lagna", longitude: 175 });
+    const moved = computeSpecialPoints({ ...input, periodFraction: 0.25, lagnaSun: 25, pranapadaSun: 25 });
+    expect(moved[7].longitude).toBeCloseTo(310, 9);
+    expect(moved[8].longitude).toBeCloseTo(175, 9);
+  });
+});
+
+describe("upagrahasInVarga：把虛星換到分盤（虛構）", () => {
+  const items: UpagrahaItem[] = [
+    { key: "dhuma", longitude: 153 + 20 / 60, parent: null },
+    { key: "gulika", longitude: 80, parent: "saturn" },
+    { key: "mandi", longitude: 359, parent: "saturn" },
+  ];
+
+  it("D1：原樣回傳，宮位從上升的星座起算", () => {
+    const view = upagrahasInVarga(items, 12, 1);
+    expect(view.lagnaRashi).toBe(0);
+    expect(view.items).toBe(items);
+  });
+
+  it("D9：每個虛星都是 D1 黃經乘 9 折回一圈，宮位從上升的 Navamsa（巨蟹）起算；其他欄位不變", () => {
+    const view = upagrahasInVarga(items, 12, 9);
+    expect(view.lagnaRashi).toBe(3);
+    expect(view.items.map((i) => i.key)).toEqual(["dhuma", "gulika", "mandi"]);
+    expect(view.items.map((i) => i.parent)).toEqual([null, "saturn", "saturn"]);
+    view.items.forEach((item, index) => {
+      expect(angularDistance(item.longitude, norm360(items[index].longitude * 9))).toBeLessThan(1e-6);
+    });
+    // Gulika 雙子 20° 是雙子的第 7 個 Navamsa → 牡羊 0°
+    expect(view.items[1].longitude).toBeCloseTo(0, 6);
+  });
+
+  it("出生時間不明（沒有上升）：照樣換到分盤，上升星座是 null", () => {
+    const view = upagrahasInVarga(items.slice(0, 1), null, 9);
+    expect(view.lagnaRashi).toBeNull();
+    expect(angularDistance(view.items[0].longitude, norm360(items[0].longitude * 9))).toBeLessThan(1e-6);
+    expect(upagrahasInVarga(items, null, 1).lagnaRashi).toBeNull();
+  });
+
+  it("分盤選了別的算法：虛星與上升都改用那個算法", () => {
+    for (const method of vargaMethodsOf(2)) {
+      const at = (longitude: number) => vargaPositionWith(longitude, 2, method.id);
+      const view = upagrahasInVarga(items, 12, 2, method.id);
+      expect(view.lagnaRashi).toBe(at(12).rashi);
+      view.items.forEach((item, index) => {
+        expect(item.longitude).toBeCloseTo(at(items[index].longitude).longitude, 9);
+      });
+    }
+  });
+
+  it("不會改動傳入的陣列與其中的項目", () => {
+    const snapshot = items.map((i) => ({ ...i }));
+    upagrahasInVarga(items, 12, 60);
+    expect(items).toEqual(snapshot);
+  });
+});
+
 describe("實際載入星曆：白天與夜晚出生各一例（虛構資料）", () => {
   let astro: SpecialAstro;
   // 北緯 13.08、東經 80.27，時區 UTC+5:30
@@ -443,7 +568,7 @@ describe("接上整張命盤（虛構資料：2001-06-19 22:00，北緯 13.08、
     expect(angularDistance(astro.sunSidereal(chart.meta.julianDay), sun.longitude)).toBeLessThan(1e-6);
   });
 
-  it("夜晚出生：11 個虛星、35 個特殊點，彼此的關係成立", () => {
+  it("夜晚出生：11 個虛星、37 個特殊點，彼此的關係成立", () => {
     const chart = computeChart({ localDateTime: "2001-06-19T22:00", timePrecision: "exact", ...PLACE }, SETTINGS, eph);
     const ups = chartUpagrahas(chart, PLACE.latitude, PLACE.longitude, "center", "classical", astro);
     expect(ups.items).toHaveLength(11);
@@ -453,7 +578,7 @@ describe("接上整張命盤（虛構資料：2001-06-19 22:00，北緯 13.08、
     expect(angularDistance(gulika, astro.sunSidereal(ups.sunrise!.context.sunset) + 180)).toBeLessThan(0.05);
 
     const special = chartSpecialPoints(chart, PLACE.latitude, PLACE.longitude, "center", astro)!;
-    expect(special.points).toHaveLength(35);
+    expect(special.points).toHaveLength(37);
     const lon = Object.fromEntries(special.points.map((p) => [p.key, p.longitude]));
     const { sunAtSunrise, context } = special.sunrise;
     const moon = chart.grahas.find((g) => g.id === "moon")!.longitude;
@@ -462,6 +587,13 @@ describe("接上整張命盤（虛構資料：2001-06-19 22:00，北緯 13.08、
     // Varnada 的度數沿用上升的度數；Indu Lagna 沿用月亮的度數
     expect(lon.v1 % 30).toBeCloseTo(chart.lagna!.degree, 6);
     expect(lon.induLagna % 30).toBeCloseTo(moon % 30, 6);
+    // Savayava：夜晚從日落重新起算；上升在奇數星座順數、偶數星座逆數
+    const fraction = (chart.meta.julianDay - context.sunset) / (context.nextSunrise - context.sunset);
+    const direction = chart.lagna!.rashi % 2 === 0 ? 1 : -1;
+    expect(fraction).toBeGreaterThan(0);
+    expect(fraction).toBeLessThan(1);
+    expect(angularDistance(lon.savayavaHoraLagna, chart.lagna!.longitude + direction * fraction * 360)).toBeLessThan(1e-9);
+    expect(angularDistance(lon.savayavaGhatiLagna, chart.lagna!.longitude + direction * fraction * 900)).toBeLessThan(1e-9);
   });
 
   it("白天出生：分段用的是日出到日落", () => {
@@ -473,6 +605,15 @@ describe("接上整張命盤（虛構資料：2001-06-19 22:00，北緯 13.08、
       expect(item.part!.julianDay).toBeGreaterThanOrEqual(context.sunrise);
       expect(item.part!.julianDay).toBeLessThan(context.sunset);
     }
+    // Savayava：白天用日出到日落的比例
+    const special = chartSpecialPoints(chart, PLACE.latitude, PLACE.longitude, "center", astro)!;
+    const lon = Object.fromEntries(special.points.map((p) => [p.key, p.longitude]));
+    const fraction = (chart.meta.julianDay - context.sunrise) / (context.sunset - context.sunrise);
+    const direction = chart.lagna!.rashi % 2 === 0 ? 1 : -1;
+    expect(fraction).toBeGreaterThan(0.25);
+    expect(fraction).toBeLessThan(0.4);
+    expect(angularDistance(lon.savayavaHoraLagna, chart.lagna!.longitude + direction * fraction * 360)).toBeLessThan(1e-9);
+    expect(angularDistance(lon.savayavaGhatiLagna, chart.lagna!.longitude + direction * fraction * 900)).toBeLessThan(1e-9);
   });
 
   describe("演算法選項（白天出生，2001-06-16 10:00）", () => {

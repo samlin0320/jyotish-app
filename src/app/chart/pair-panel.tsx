@@ -17,6 +17,7 @@ import { formatCoordinate, formatDateTime } from "@/lib/format";
 import { RASHI_ZH } from "@/lib/names";
 import { useProfiles, type ChartStyle, type Prefs, type Profile, type TermDisplay } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree } from "./extra/shared";
+import type { OuterChart } from "./outer-chart";
 
 export type PairMode = "compare" | "composite" | "davison";
 
@@ -106,6 +107,7 @@ export function PairPanel({
   chartStyle,
   prefs,
   firstHouse,
+  onOuter,
 }: {
   chart: ChartFacts;
   profile: Profile;
@@ -114,6 +116,8 @@ export function PairPanel({
   prefs: Prefs;
   /** 轉宮：以第幾宮當作第一宮 */
   firstHouse: number;
+  /** 對比盤的外盤（另一個人）算好時通知；組合盤與時空盤沒有外盤，通知 null */
+  onOuter?: (outer: OuterChart | null) => void;
 }) {
   const profiles = useProfiles();
   const others = (profiles ?? []).filter((p) => p.id !== profile.id);
@@ -157,6 +161,12 @@ export function PairPanel({
       cancelled = true;
     };
   }, [partner, key, chart.meta.utc, ayanamsa, customAyanamsa, node, dashaYearDays, positions, zodiac, selfBirth]);
+
+  const partnerChart = result && result.key === key ? result.partner : undefined;
+  useEffect(() => {
+    if (!onOuter) return;
+    onOuter(mode === "compare" && partner && partnerChart ? { chart: partnerChart, profile: partner, label: partner.label } : null);
+  }, [onOuter, mode, partner, partnerChart]);
 
   const name = PAIR_NAME[mode];
   if (profiles === null) return <p className="muted">讀取中…</p>;

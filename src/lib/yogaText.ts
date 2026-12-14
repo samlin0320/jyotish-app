@@ -122,13 +122,13 @@ export const YOGA_TEXT: Record<string, YogaText> = {
   vesi: {
     name: "Vesi Yoga",
     group: "太陽相關",
-    condition: "太陽的下一個星座有月亮與交點以外的星，而上一個星座沒有。",
+    condition: "太陽的下一個星座有月亮與交點以外的星。",
     meaning: "傳統上依那顆星的性質，影響表達方式與處世態度。",
   },
   vosi: {
     name: "Vosi Yoga",
     group: "太陽相關",
-    condition: "太陽的上一個星座有月亮與交點以外的星，而下一個星座沒有。",
+    condition: "太陽的上一個星座有月亮與交點以外的星。",
     meaning: "傳統上依那顆星的性質，影響學習方式與內在動機。",
   },
   ubhayachari: {
@@ -154,6 +154,168 @@ export const YOGA_TEXT: Record<string, YogaText> = {
     group: "合婚參考",
     condition: "火星位於上升起算的第 1、2、4、7、8 或 12 宮。",
     meaning: "合婚時的傳統參考項目，認為關係中容易有衝突。有多種抵銷條件，而且 12 個宮位中占了 6 個，約一半的盤都符合，不宜過度解讀。",
+  },
+  adhi: {
+    name: "Adhi Yoga",
+    group: "月亮相關",
+    condition: "水星、木星、金星三顆吉星全部落在月亮起算的第 6、7、8 宮（三顆都要在，怎麼分布不拘）。",
+    meaning: "傳統上與領導、管理的職位有關。也有只要求其中一兩顆吉星在這三宮的寬鬆讀法，這裡採三顆都在的版本。",
+  },
+  guru_mangala: {
+    name: "Guru-Mangala Yoga",
+    group: "宮主結合",
+    condition: "木星與火星同在一個星座，或互在對方起算的第 7 個星座。",
+    meaning: "傳統上與正直、有行動力地實踐理念有關。",
+  },
+  dharma_karmadhipati: {
+    name: "Dharma-Karmadhipati Yoga",
+    group: "宮主結合",
+    condition: "第 9 宮的宮主與第 10 宮的宮主同在一個星座。兩宮同一個宮主時不算；互容或互相 Drishti 的情形列在 Raja Yoga。",
+    meaning: "第 9 宮（Dharma）與第 10 宮（Karma）的結合，傳統上視為 Raja Yoga 裡最受重視的一種，與志業、名望有關。",
+  },
+  yogakaraka: {
+    name: "Yogakaraka",
+    group: "宮主結合",
+    condition: "同一顆星同時主管角宮（第 4、7、10 宮之一）與三方宮（第 5、9 宮之一）。只有金牛、巨蟹、獅子、天秤、摩羯、水瓶上升有這樣的星。",
+    meaning: "這顆星一身兼有角宮與三方宮的主管權，傳統上是這張盤最能帶來成果的星；實際表現看它的位置與強弱。",
+  },
+  shubha_kartari: {
+    name: "Shubha Kartari Yoga",
+    group: "上升相關",
+    condition: "上升起算的第 2 宮與第 12 宮各有吉星（水星、木星、金星）；宮內另有其他星不影響判定。",
+    meaning: "上升被吉星夾在中間，傳統上與受保護、給人好印象有關。",
+  },
+  pravrajya: {
+    name: "Pravrajya Yoga",
+    group: "星群",
+    condition: "七曜之中有四顆以上同在一個星座。",
+    meaning: "傳統上與出離、專注於單一志向有關。古典文獻還要看其中最強的星與是否被燃燒，這裡只列幾何條件。",
+  },
+  rajju: {
+    name: "Rajju Yoga",
+    group: "Nabhasa Yoga（Ashraya）",
+    condition: "七曜全部落在啟動星座（牡羊、巨蟹、天秤、摩羯）。",
+    meaning: "傳統上與好動、常在各地奔走有關。",
+  },
+  musala: {
+    name: "Musala Yoga",
+    group: "Nabhasa Yoga（Ashraya）",
+    condition: "七曜全部落在固定星座（金牛、獅子、天蠍、水瓶）。",
+    meaning: "傳統上與穩定、有恆產、重名譽有關。",
+  },
+  nala: {
+    name: "Nala Yoga",
+    group: "Nabhasa Yoga（Ashraya）",
+    condition: "七曜全部落在變動星座（雙子、處女、射手、雙魚）。",
+    meaning: "傳統上與靈巧、善於應變有關。",
+  },
+  gola: {
+    name: "Gola Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜全部落在同一個星座。",
+    meaning: "七曜集中的程度最高的一種。傳統上與資源集中在單一領域有關。",
+  },
+  yuga: {
+    name: "Yuga Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 2 個星座。",
+    meaning: "只列星座個數；古典上其他 Nabhasa Yoga 成立時，不另外計這一類。",
+  },
+  shoola: {
+    name: "Shoola Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 3 個星座。",
+    meaning: "只列星座個數；古典上其他 Nabhasa Yoga 成立時，不另外計這一類。",
+  },
+  kedara: {
+    name: "Kedara Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 4 個星座。",
+    meaning: "傳統上與務實、靠耕耘累積有關。只列星座個數。",
+  },
+  pasha: {
+    name: "Pasha Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 5 個星座。",
+    meaning: "傳統上與人際牽連多、事務繁雜有關。只列星座個數。",
+  },
+  dama: {
+    name: "Dama Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 6 個星座。",
+    meaning: "傳統上與樂於助人、資源分散在多處有關。只列星座個數。",
+  },
+  veena: {
+    name: "Veena Yoga",
+    group: "Nabhasa Yoga（Sankhya）",
+    condition: "七曜剛好分布在 7 個星座（每個星座一顆）。",
+    meaning: "傳統上與多才多藝、興趣廣泛有關。只列星座個數。",
+  },
+  gada: {
+    name: "Gada Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在相鄰的兩個角宮（第 1 與 4、4 與 7、7 與 10、10 與 1 宮），兩宮都有星。",
+    meaning: "傳統上與勤於求財、積極進取有關。",
+  },
+  shakata: {
+    name: "Shakata Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 1 宮與第 7 宮，兩宮都有星。",
+    meaning: "傳統上與生活起伏、靠勞力維生有關。這裡指 Nabhasa 的 Shakata，不是月亮與木星的那一種。",
+  },
+  vihaga: {
+    name: "Vihaga Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 4 宮與第 10 宮，兩宮都有星。",
+    meaning: "傳統上與居無定所、擔任傳遞訊息的角色有關。",
+  },
+  shringataka: {
+    name: "Shringataka Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 1、5、9 宮，三宮都有星。",
+    meaning: "傳統上與晚年安樂、性情爽朗有關。",
+  },
+  hala: {
+    name: "Hala Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 2、6、10 宮，或第 3、7、11 宮，或第 4、8、12 宮，三宮都有星。",
+    meaning: "傳統上與務農、靠體力勞動有關。",
+  },
+  vajra: {
+    name: "Vajra Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "吉星（水星、木星、金星）全部在第 1、7 宮，凶星（太陽、火星、土星）全部在第 4、10 宮。月亮不列入。",
+    meaning: "傳統上認為人生的開頭與結尾順遂、中段辛苦。",
+  },
+  yava: {
+    name: "Yava Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "凶星（太陽、火星、土星）全部在第 1、7 宮，吉星（水星、木星、金星）全部在第 4、10 宮。月亮不列入。",
+    meaning: "傳統上認為人生的中段順遂、頭尾辛苦。",
+  },
+  kamala: {
+    name: "Kamala Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在四個角宮（第 1、4、7、10 宮），四宮都有星。",
+    meaning: "傳統上與名望、德行、長壽有關。",
+  },
+  vapi: {
+    name: "Vapi Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 2、5、8、11 宮，或全部落在第 3、6、9、12 宮，四宮都有星。",
+    meaning: "傳統上與善於儲蓄、生活安穩有關。",
+  },
+  chakra: {
+    name: "Chakra Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 1、3、5、7、9、11 宮，六宮都有星。",
+    meaning: "傳統上與地位崇高、受人擁戴有關。",
+  },
+  samudra: {
+    name: "Samudra Yoga",
+    group: "Nabhasa Yoga（Akriti）",
+    condition: "七曜全部落在第 2、4、6、8、10、12 宮，六宮都有星。",
+    meaning: "傳統上與富足、受人喜愛有關。",
   },
 };
 
@@ -203,6 +365,28 @@ export function reasonText(reason: YogaReason): string {
       return "七曜都在羅睺與計都連線的同一側";
     case "mars_in_house":
       return `火星位於第 ${h[0]} 宮`;
+    case "seven_in_n_signs":
+      return `七曜分布在 ${r.length} 個星座：${r.join("、")}`;
+    case "seven_in_modality":
+      return `七曜都在${["啟動", "固定", "變動"][h[0]]}星座`;
+    case "seven_in_houses":
+      return `七曜都在第 ${h.join("、")} 宮，而且每一宮都有星`;
+    case "benefics_in_houses":
+      return `吉星（${g.join("、")}）都在第 ${h.join("、")} 宮`;
+    case "malefics_in_houses":
+      return `凶星（${g.join("、")}）都在第 ${h.join("、")} 宮`;
+    case "benefics_6_7_8_from_moon":
+      return g.map((name, i) => `${name}在月亮起算的第 ${h[i]} 宮`).join("；");
+    case "conj_or_opposite":
+      return h[0] === 1 ? `${g.join("與")}同在一個星座` : `${g.join("與")}互在對方起算的第 7 個星座`;
+    case "benefics_second_from_lagna":
+      return `第 2 宮有${g.join("、")}`;
+    case "benefics_twelfth_from_lagna":
+      return `第 12 宮有${g.join("、")}`;
+    case "yogakaraka":
+      return `${g[0]}同時主管第 ${h.join("、")} 宮`;
+    case "four_in_one_sign":
+      return `${g.join("、")}同在${r[0]}`;
     case "note_combust":
       return `${g[0]}被太陽燃燒，效果減弱`;
     case "note_yogakaraka":

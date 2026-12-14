@@ -6,6 +6,7 @@
 
 import { useEffect, useState, useId } from "react";
 import { ChartSvg } from "@/components/ChartSvg";
+import { computeChart } from "@/core/chart";
 import { computeMoment, findReturn, type MomentFacts } from "@/core/moment";
 import { offsetMinutesAt, parseLocalDateTime, utcToLocal, zonedToUtc } from "@/core/time";
 import type { ChartFacts, GrahaPosition } from "@/core/types";
@@ -28,6 +29,7 @@ import { RASHI_ZH } from "@/lib/names";
 import { PLACES, placeLabel } from "@/lib/places";
 import type { ChartStyle, Prefs, Profile } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree } from "./extra/shared";
+import { momentProfile, type OuterChart } from "./outer-chart";
 
 /** 雙盤可以選的盤：只列分盤（D1 到 D150） */
 const VARGA_KINDS = CHART_KINDS.filter((k) => k !== "moon" && k !== "bhava");
@@ -38,14 +40,20 @@ export function TwinPanel({
   chartStyle,
   prefs,
   firstHouse,
+  onKinds,
 }: {
   chart: ChartFacts;
   chartStyle: ChartStyle;
   prefs: Prefs;
   firstHouse: number;
+  /** 內盤、外盤選了哪兩張分盤（下方表格切換用） */
+  onKinds?: (inner: ChartKind, outer: ChartKind) => void;
 }) {
   const [inner, setInner] = useState<ChartKind>("d1");
   const [outer, setOuter] = useState<ChartKind>("d9");
+  useEffect(() => {
+    onKinds?.(inner, outer);
+  }, [inner, outer, onKinds]);
   const term = prefs.termDisplay;
   const model = buildChartModel(chart, inner, term, firstHouse, { scheme: prefs.karakaScheme, rahu: prefs.rahuKaraka, vargaMethods: prefs.vargaMethods });
   const innerItems = model.items.map((item) => ({ ...item, sub: undefined, sup: undefined, selectable: false }));
@@ -169,6 +177,7 @@ export function DualPanel({
   chartStyle,
   prefs,
   firstHouse,
+  onOuter,
 }: {
   chart: ChartFacts;
   profile: Profile;
@@ -177,6 +186,8 @@ export function DualPanel({
   prefs: Prefs;
   /** 轉宮：以第幾宮當作第一宮 */
   firstHouse: number;
+  /** 外盤算好時通知（下方表格切換用） */
+  onOuter?: (outer: OuterChart | null) => void;
 }) {
   const [at, setAt] = useState(() => Date.now());
   const [step, setStep] = useState<StepUnit>(DEFAULT_STEP[mode]);
@@ -216,7 +227,8 @@ export function DualPanel({
       setPlace({ kind: "custom", latitude: lat, longitude: lon });
     }
   };
-  const { ayanamsa, customAyanamsa, node, positions, zodiac } = chart.meta;
+  const { ayanamsa, customAyanamsa, node, positions, zodiac, dashaYearDays } = chart.meta;
+  const outerName = MODE_NAME[mode];
   const natalSun = chart.grahas.find((g) => g.id === "sun")!.longitude;
   const natalMoon = chart.grahas.find((g) => g.id === "moon")!.longitude;
   const key = `${mode}:${at}:${chart.meta.utc}:${ayanamsa}:${customAyanamsa ?? ""}:${node}:${positions}:${zodiac}:${latitude}:${longitude}`;
@@ -230,14 +242,20 @@ export function DualPanel({
         const utc =
           mode === "gochara" || mode === "transit" ? at : findReturn(mode === "solar" ? "sun" : "moon", mode === "solar" ? natalSun : natalMoon, at, settings, eph);
         setResult({ key, moment: computeMoment(utc, latitude, longitude, settings, eph) });
+        if (onOuter) {
+          const outerProfile = momentProfile(utc, tzId, latitude, longitude, placeName, outerName);
+          onOuter({ chart: computeChart(outerProfile.birth, { ...settings, dashaYearDays }, eph), profile: outerProfile, label: outerName });
+        }
       })
       .catch((error: unknown) => {
-        if (!cancelled) setResult({ key, error: error instanceof Error ? error.message : String(error) });
+        if (cancelled) return;
+        setResult({ key, error: error instanceof Error ? error.message : String(error) });
+        onOuter?.(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [key, mode, at, ayanamsa, customAyanamsa, node, positions, zodiac, latitude, longitude, natalSun, natalMoon]);
+  }, [key, mode, at, ayanamsa, customAyanamsa, node, positions, zodiac, dashaYearDays, latitude, longitude, natalSun, natalMoon, onOuter, tzId, placeName, outerName]);
 
   const term = prefs.termDisplay;
   const name = MODE_NAME[mode];

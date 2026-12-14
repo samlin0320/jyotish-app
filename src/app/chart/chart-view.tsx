@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChartSvg, type ChartItem } from "@/components/ChartSvg";
 import { Modal } from "@/components/Modal";
 import { Tabs } from "@/components/Tabs";
@@ -40,7 +40,8 @@ import {
 import { saveProfile, usePrefs, useProfiles, type ChartStyle, type Prefs, type Profile } from "@/lib/storage";
 import { vargaMethodsOf } from "@/core/vargaMethods";
 import { DashaPanel } from "./dasha-panel";
-import { HousesPanel, NakshatraPanel, PanchangPanel, PlanetsPanel, YogaPanel } from "./panels";
+import { HousesPanel, NakshatraPanel, PanchangPanel, PlanetsPanel } from "./panels";
+import { YogaPanel } from "./extra/yoga-panel";
 import { ArudhaPanel } from "./extra/arudha-panel";
 import { AshtakavargaPanel } from "./extra/ashtakavarga-panel";
 import { FriendshipPanel } from "./extra/friendship-panel";
@@ -50,6 +51,8 @@ import { SpecialPointsPanel } from "./extra/special-panel";
 import { UpagrahaPanel } from "./extra/upagraha-panel";
 import { DualPanel, TwinPanel, type DualMode } from "./dual-panel";
 import { NadiamsaPanel } from "./extra/nadiamsa-panel";
+import { ExportPanel } from "./export-panel";
+import type { OuterChart } from "./outer-chart";
 import { PAIR_NAME, PairPanel, type PairMode } from "./pair-panel";
 import { ProfileNote } from "./profile-note";
 import { SharePanel } from "./share";
@@ -241,6 +244,11 @@ function GrahaCard({ chart, graha, showDrishti }: { chart: ChartFacts; graha: Gr
 
 type View = ChartKind | "transit" | DualMode | "twin" | PairMode;
 
+/** 表格看外盤時，點行星列不改本命盤上的選取 */
+const ignoreSelect = () => {};
+/** 雙盤一開始的兩張盤，和 TwinPanel 的預設一致 */
+const TWIN_DEFAULT: { inner: ChartKind; outer: ChartKind } = { inner: "d1", outer: "d9" };
+
 /** 這張分盤如果選了預設以外的算法，在盤下方註明 */
 function vargaMethodNote(view: View, methods: Readonly<Record<string, string>>): string {
   if (!/^d\d+$/.test(view)) return "";
@@ -343,6 +351,11 @@ function ChartBody({
   onSaveShift: () => void;
 }) {
   const [view, setView] = useState<View>("d1");
+  // 雙圈盤：下方的表格看內盤還是外盤。null 表示還沒選，用該盤種的預設
+  const [tableSide, setTableSide] = useState<"inner" | "outer" | null>(null);
+  const [outer, setOuter] = useState<OuterChart | null>(null);
+  const [twinKinds, setTwinKinds] = useState<{ inner: ChartKind; outer: ChartKind }>(TWIN_DEFAULT);
+  const reportTwinKinds = useCallback((inner: ChartKind, outerKind: ChartKind) => setTwinKinds({ inner, outer: outerKind }), []);
   const [auxA, setAuxA] = useState<ChartKind>("d9");
   const [auxB, setAuxB] = useState<ChartKind>("moon");
   const [step, setStep] = useState(1);
@@ -360,6 +373,7 @@ function ChartBody({
   );
   const [tab, setTab] = useState("planets");
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
 
   const chartStyle: ChartStyle = prefs.chartStyle ?? "north";
@@ -370,6 +384,19 @@ function ChartBody({
   const selectedGraha = selected ? (chart.grahas.find((g) => g.id === selected) ?? null) : null;
   const toggle = (id: GrahaId) => setSelected((cur) => (cur === id ? null : id));
   const mainKind: ChartKind = view === "transit" || view === "twin" || isDual(view) || isPair(view) ? "d1" : view;
+  // 表格要看哪一張盤：Transit 只畫行運那一刻的盤，所以預設看它；其餘雙圈盤預設看內盤
+  const sideAvailable = view === "twin" || outer !== null;
+  const showOuter = sideAvailable && (tableSide ?? (view === "transit" ? "outer" : "inner")) === "outer";
+  const outerShown = showOuter && view !== "twin" ? outer : null;
+  const tableChart = outerShown ? outerShown.chart : chart;
+  const tableProfile = outerShown ? outerShown.profile : profile;
+  const tableKind: ChartKind = view === "twin" ? (showOuter ? twinKinds.outer : twinKinds.inner) : mainKind;
+  const tableTz = tableProfile.birth.tzId;
+  const innerSideLabel = view === "twin" ? `內盤 ${chartKindLabel(twinKinds.inner)}` : view === "transit" ? `本命：${profile.label}` : `內盤：${profile.label}`;
+  const outerSideLabel = view === "twin" ? `外盤 ${chartKindLabel(twinKinds.outer)}` : view === "transit" ? "行運那一刻" : `外盤：${outer?.label ?? ""}`;
+  // 月亮盤與 Bhava 盤的位置和 D1 相同，只有宮位的起算方式不同
+  const tableHouseBase = tableKind === "moon" || tableKind === "bhava" ? tableKind : "lagna";
+  const natalOnlyNote = outerShown ? <p className="muted small">這張表只依本命盤計算，切到外盤時仍顯示本命盤的結果。</p> : null;
 
   function renderChart(kind: ChartKind) {
     const model = buildChartModel(chart, kind, term, firstHouse, modelOptions(chart, prefs));
@@ -427,6 +454,9 @@ function ChartBody({
         <button type="button" className="pill" onClick={() => setShareOpen(true)}>
           分享
         </button>
+        <button type="button" className="pill" onClick={() => setExportOpen(true)}>
+          匯出
+        </button>
         <Link className="pill" href={`/new?id=${encodeURIComponent(profile.id)}`}>
           修改資料
         </Link>
@@ -441,6 +471,9 @@ function ChartBody({
               aria-pressed={view === t.view}
               onClick={() => {
                 setView(t.view!);
+                setTableSide(null);
+                setOuter(null);
+                setTwinKinds(TWIN_DEFAULT);
                 setPending(null);
               }}
             >
@@ -489,11 +522,11 @@ function ChartBody({
         </div>
 
         {view === "transit" || isDual(view) ? (
-          <DualPanel key={view} chart={chart} profile={profile} mode={view} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} />
+          <DualPanel key={view} chart={chart} profile={profile} mode={view} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} onOuter={setOuter} />
         ) : isPair(view) ? (
-          <PairPanel chart={chart} profile={profile} mode={view} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} />
+          <PairPanel chart={chart} profile={profile} mode={view} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} onOuter={setOuter} />
         ) : view === "twin" ? (
-          <TwinPanel chart={chart} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} />
+          <TwinPanel chart={chart} chartStyle={chartStyle} prefs={prefs} firstHouse={firstHouse} onKinds={reportTwinKinds} />
         ) : (
           renderChart(view)
         )}
@@ -567,6 +600,19 @@ function ChartBody({
         <ProfileNote profile={profile} />
       </div>
 
+      {sideAvailable ? (
+        <div className="table-side" role="group" aria-label="下方表格要看哪一張盤">
+          <span className="muted small">表格：</span>
+          <div className="segmented">
+            <button type="button" aria-pressed={!showOuter} onClick={() => setTableSide("inner")}>
+              {innerSideLabel}
+            </button>
+            <button type="button" aria-pressed={showOuter} onClick={() => setTableSide("outer")}>
+              {outerSideLabel}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <Tabs
         label="命盤內容"
         selected={tab}
@@ -575,26 +621,38 @@ function ChartBody({
           {
             id: "planets",
             label: "行星",
-            render: () => <PlanetsPanel chart={chart} kind={mainKind} selected={selected} onSelect={toggle} />,
+            render: () => <PlanetsPanel chart={tableChart} kind={tableKind} selected={outerShown ? null : selected} onSelect={outerShown ? ignoreSelect : toggle} />,
           },
-          { id: "upagraha", label: "虛星", focusablePanel: true, render: () => <UpagrahaPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "special", label: "特殊點", focusablePanel: true, render: () => <SpecialPointsPanel chart={chart} profile={profile} node={prefs.node} varga={vargaOf(mainKind)} /> },
-          { id: "arudha", label: "映射", focusablePanel: true, render: () => <ArudhaPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "ashtakavarga", label: "八分點", focusablePanel: true, render: () => <AshtakavargaPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "shadbala", label: "星力", focusablePanel: true, render: () => <ShadbalaPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "dasha", label: "大運", render: () => <DashaPanel chart={chart} now={now} tzId={tzId} /> },
-          { id: "friendship", label: "敵友", focusablePanel: true, render: () => <FriendshipPanel chart={chart} profile={profile} node={prefs.node} /> },
-          { id: "yoga", label: "瑜伽", focusablePanel: true, render: () => <YogaPanel chart={chart} /> },
-          { id: "houses", label: "宮", focusablePanel: true, render: () => <HousesPanel chart={chart} kind={mainKind} /> },
-          { id: "kp", label: "KP", focusablePanel: true, render: () => <KpPanel chart={chart} profile={profile} node={prefs.node} /> },
+          { id: "upagraha", label: "虛星", focusablePanel: true, render: () => <UpagrahaPanel chart={tableChart} profile={tableProfile} node={prefs.node} varga={vargaOf(tableKind)} houseBase={tableHouseBase} /> },
+          { id: "special", label: "特殊點", focusablePanel: true, render: () => <SpecialPointsPanel chart={tableChart} profile={tableProfile} node={prefs.node} varga={vargaOf(tableKind)} houseBase={tableHouseBase} /> },
+          { id: "arudha", label: "映射", focusablePanel: true, render: () => <ArudhaPanel chart={tableChart} profile={tableProfile} node={prefs.node} /> },
+          { id: "ashtakavarga", label: "八分點", focusablePanel: true, render: () => <AshtakavargaPanel chart={tableChart} profile={tableProfile} node={prefs.node} /> },
+          { id: "shadbala", label: "星力", focusablePanel: true, render: () => (
+              <div className="stack">
+                {natalOnlyNote}
+                <ShadbalaPanel chart={chart} profile={profile} node={prefs.node} />
+              </div>
+            ),
+          },
+          { id: "dasha", label: "大運", render: () => (
+              <div className="stack">
+                {natalOnlyNote}
+                <DashaPanel chart={chart} now={now} tzId={tzId} />
+              </div>
+            ),
+          },
+          { id: "friendship", label: "敵友", focusablePanel: true, render: () => <FriendshipPanel chart={tableChart} profile={tableProfile} node={prefs.node} /> },
+          { id: "yoga", label: "瑜伽", focusablePanel: true, render: () => <YogaPanel chart={tableChart} varga={vargaOf(tableKind)} /> },
+          { id: "houses", label: "宮", focusablePanel: true, render: () => <HousesPanel chart={tableChart} kind={tableKind} /> },
+          { id: "kp", label: "KP", focusablePanel: true, render: () => <KpPanel chart={tableChart} profile={tableProfile} node={prefs.node} /> },
           {
             id: "other",
             label: "其他",
             focusablePanel: true,
             render: () => (
               <div className="stack">
-                <PanchangPanel chart={chart} tzId={tzId} />
-                <NakshatraPanel chart={chart} />
+                <PanchangPanel chart={tableChart} tzId={tableTz} />
+                <NakshatraPanel chart={tableChart} />
               </div>
             ),
           },
@@ -607,6 +665,9 @@ function ChartBody({
         星曆 {chart.meta.ephemeris} {chart.meta.ephemerisVersion}・計算核心 {chart.meta.engineVersion}。
       </p>
 
+      <Modal open={exportOpen} title="匯出命盤資料" onClose={() => setExportOpen(false)}>
+        {exportOpen ? <ExportPanel profile={profile} chart={chart} now={now} chartStyle={chartStyle} prefs={prefs} /> : null}
+      </Modal>
       <Modal open={shareOpen} title="分享這張盤" onClose={() => setShareOpen(false)}>
         <SharePanel profile={profile} chart={chart} now={now} chartStyle={chartStyle} termDisplay={term} />
       </Modal>

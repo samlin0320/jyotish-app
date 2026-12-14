@@ -13,6 +13,7 @@ import { isVargaMethod, vargaMethodsOf } from "@/core/vargaMethods";
 import { DASHA_START_LABEL, validDashaStart, validDashaSystem } from "@/lib/dashaView";
 import { BHAVA_ANCHOR_LABEL, BHAVA_REF_OPTIONS, BHAVA_SYSTEM_LABEL } from "@/lib/settingsOptions";
 import { CustomAyanamsaField } from "./custom-ayanamsa";
+import { RashiDashaSettings } from "./rashi-dasha-settings";
 import { SpecialSettings } from "./special-settings";
 import { AYANAMSA_LABEL } from "@/lib/names";
 import {
@@ -344,6 +345,12 @@ export function SettingsClient() {
           onChange={(v) => setPrefs({ dashaStart: v })}
         />
         <details className="settings-group">
+          <summary>星座大運的細部選項（Narayana、Sudasa、Lagna Kendradi、Drig、Chara）</summary>
+          <div className="stack">
+            <RashiDashaSettings value={prefs.rashiDasha} onChange={(rashiDasha) => setPrefs({ rashiDasha })} />
+          </div>
+        </details>
+        <details className="settings-group">
           <summary>Bhava/Chalit 宮位演算法</summary>
           <div className="stack">
             <p className="muted small">只影響「Bhava」盤與它的行星表、宮位表；Rasi 盤與各分盤一律是整宮制。</p>
@@ -433,7 +440,8 @@ export function SettingsClient() {
           <dd>Rasi 盤與各分盤用整宮制：上升所在的整個星座是第一宮。Bhava 盤依上面的設定。</dd>
           <dt>還沒有的選項</dt>
           <dd>
-            Narayana 等五種星座大運的細部選項（天蠍與水瓶的主星怎麼選、年數是否依擢升落陷加減、順逆例外）目前固定用預設值，還不能改。
+            瑜伽的燃燒條件與「星宿關係」頁面的算法選項可以在各自的畫面上切換，但還不會記住，重新整理後回到預設。Chara 大運的 Rangacharya
+            流派在上升落在雙子、處女、射手、雙魚時，順逆與順序是推測，還沒有可以核對的資料。
           </dd>
         </dl>
       </section>

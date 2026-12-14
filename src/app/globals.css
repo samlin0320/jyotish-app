@@ -472,6 +472,83 @@ td.num {
   border-inline-end: 0;
 }
 
+/* 匯出：可勾選的區塊清單 */
+.export-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-block-size: 14rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.export-blocks label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.export-blocks label span:last-child {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* 列印／存成 PDF：平常不顯示，列印時只印這一頁 */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  html.printing-export {
+    color-scheme: light;
+  }
+
+  html.printing-export body > *:not(.print-sheet) {
+    display: none !important;
+  }
+
+  html.printing-export .print-sheet {
+    display: block;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+  }
+
+  .print-sheet h1 {
+    font-size: 15pt;
+    margin: 0 0 8pt;
+  }
+
+  .print-sheet h2 {
+    font-size: 11pt;
+    margin: 12pt 0 4pt;
+    break-after: avoid;
+  }
+
+  .print-sheet pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 8.5pt;
+    line-height: 1.45;
+  }
+
+  .print-sheet .print-chart {
+    inline-size: 9cm;
+    margin-block-end: 8pt;
+    break-inside: avoid;
+  }
+}
+
+.table-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .segmented button[aria-pressed="true"] {
   background: var(--accent-soft);
   font-weight: 700;

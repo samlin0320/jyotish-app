@@ -66,6 +66,63 @@ function result(rule: string, because: YogaReason[], notes: YogaReason[] = []): 
   return { rule, matched: because.length > 0, because, notes };
 }
 
+/** 天然吉星與凶星（Nabhasa 與 Adhi 等規則用；月亮的吉凶隨盈虧而變，這裡不列入任何一邊） */
+const BENEFICS: GrahaId[] = ["mercury", "jupiter", "venus"];
+const MALEFICS: GrahaId[] = ["sun", "mars", "saturn"];
+
+/** Sankhya Yoga：七曜剛好分布在 count 個星座 */
+function sankhya(rule: string, count: number): Rule {
+  return (h) => {
+    const signs = [...new Set(SEVEN.map((id) => h.g(id).rashi))].sort((a, b) => a - b);
+    return result(rule, signs.length === count ? [{ code: "seven_in_n_signs", grahas: SEVEN, rashis: signs }] : []);
+  };
+}
+
+/** Ashraya Yoga：七曜全部在同一類星座（0 = 啟動、1 = 固定、2 = 變動） */
+function ashraya(rule: string, modality: number): Rule {
+  return (h) => {
+    const ok = SEVEN.every((id) => h.g(id).rashi % 3 === modality);
+    return result(rule, ok ? [{ code: "seven_in_modality", grahas: SEVEN, houses: [modality] }] : []);
+  };
+}
+
+/**
+ * Akriti Yoga：七曜全部落在指定的幾個宮位，而且這幾個宮位每一個都有星。
+ * 「每一宮都要有星」是這裡採用的讀法：古典條文只說「全部在某幾宮」，
+ * 不這樣限定的話，Gada、Shakata 等會和星座數較少的 Sankhya Yoga 重疊。
+ */
+function akriti(rule: string, patterns: number[][]): Rule {
+  return (h) => {
+    if (!h.hasLagna) return null;
+    const houses = SEVEN.map((id) => h.house(id));
+    const hit = patterns.find((set) => houses.every((x) => set.includes(x)) && set.every((x) => houses.includes(x)));
+    return result(rule, hit ? [{ code: "seven_in_houses", grahas: SEVEN, houses: hit }] : []);
+  };
+}
+
+/** Vajra／Yava：吉星全部在一條軸線、凶星全部在另一條軸線（都要有星） */
+function axes(rule: string, beneficHouses: number[], maleficHouses: number[]): Rule {
+  return (h) => {
+    if (!h.hasLagna) return null;
+    const beneficPlaces = BENEFICS.map((id) => h.house(id));
+    const maleficPlaces = MALEFICS.map((id) => h.house(id));
+    const ok =
+      beneficPlaces.every((x) => beneficHouses.includes(x)) &&
+      maleficPlaces.every((x) => maleficHouses.includes(x)) &&
+      beneficHouses.every((x) => beneficPlaces.includes(x)) &&
+      maleficHouses.every((x) => maleficPlaces.includes(x));
+    return result(
+      rule,
+      ok
+        ? [
+            { code: "benefics_in_houses", grahas: BENEFICS, houses: beneficHouses },
+            { code: "malefics_in_houses", grahas: MALEFICS, houses: maleficHouses },
+          ]
+        : [],
+    );
+  };
+}
+
 function mahapurusha(rule: string, id: GrahaId): Rule {
   return (h) => {
     if (!h.hasLagna) return null;
@@ -243,16 +300,14 @@ const RULES: Rule[] = [
     );
   },
 
-  // 太陽前後宮：Vesi、Vosi、Ubhayachari
+  // 太陽前後宮：Vesi、Vosi、Ubhayachari。兩邊都有星時三條同時成立（與參考站一致；也有只報 Ubhayachari 的作法）
   (h) => {
     const s = aroundSun(h);
-    const only = s.second.length > 0 && s.twelfth.length === 0;
-    return result("vesi", only ? [{ code: "second_from_sun", grahas: s.second }] : []);
+    return result("vesi", s.second.length > 0 ? [{ code: "second_from_sun", grahas: s.second }] : []);
   },
   (h) => {
     const s = aroundSun(h);
-    const only = s.twelfth.length > 0 && s.second.length === 0;
-    return result("vosi", only ? [{ code: "twelfth_from_sun", grahas: s.twelfth }] : []);
+    return result("vosi", s.twelfth.length > 0 ? [{ code: "twelfth_from_sun", grahas: s.twelfth }] : []);
   },
   (h) => {
     const s = aroundSun(h);
@@ -302,6 +357,106 @@ const RULES: Rule[] = [
     }
     return result("mangal_dosha", hit ? [{ code: "mars_in_house", grahas: ["mars"], houses: [house] }] : [], notes);
   },
+
+  // Adhi：水星、木星、金星三顆吉星全部落在月亮起算的第 6、7、8 宮（三顆都要在，分布不拘）
+  (h) => {
+    const houses = BENEFICS.map((id) => h.houseFromMoon(id));
+    const ok = houses.every((x) => x === 6 || x === 7 || x === 8);
+    return result("adhi", ok ? [{ code: "benefics_6_7_8_from_moon", grahas: BENEFICS, houses }] : []);
+  },
+
+  // Guru-Mangala：木星與火星同座，或互在對方起算的第 7 宮
+  (h) => {
+    const n = houseFrom(h.g("jupiter").rashi, h.g("mars").rashi);
+    return result("guru_mangala", n === 1 || n === 7 ? [{ code: "conj_or_opposite", grahas: ["jupiter", "mars"], houses: [n] }] : []);
+  },
+
+  // Dharma-Karmadhipati：第 9 宮主與第 10 宮主同座（互容與互相 Drishti 歸在 Raja Yoga 那一條）
+  (h) => {
+    if (!h.hasLagna) return null;
+    const a = h.lordOfHouse(9);
+    const b = h.lordOfHouse(10);
+    const ok = a !== b && h.conjunct(a, b);
+    return result("dharma_karmadhipati", ok ? [{ code: "lords_conjunct", grahas: [a, b], houses: [9, 10] }] : []);
+  },
+
+  // Yogakaraka：同一顆星同時主管角宮（第 4、7、10 宮之一）與三方宮（第 5、9 宮之一）
+  (h) => {
+    if (!h.hasLagna) return null;
+    const because: YogaReason[] = [];
+    for (const id of SEVEN) {
+      const kendra = [4, 7, 10].filter((x) => h.lordOfHouse(x) === id);
+      const trikona = [5, 9].filter((x) => h.lordOfHouse(x) === id);
+      if (kendra.length && trikona.length) because.push({ code: "yogakaraka", grahas: [id], houses: [...kendra, ...trikona] });
+    }
+    return result("yogakaraka", because);
+  },
+
+  // Shubha Kartari：上升起算的第 2 宮與第 12 宮各有吉星（宮內另有其他星不影響）
+  (h) => {
+    if (!h.hasLagna) return null;
+    const second = BENEFICS.filter((id) => h.house(id) === 2);
+    const twelfth = BENEFICS.filter((id) => h.house(id) === 12);
+    const ok = second.length > 0 && twelfth.length > 0;
+    return result(
+      "shubha_kartari",
+      ok
+        ? [
+            { code: "benefics_second_from_lagna", grahas: second },
+            { code: "benefics_twelfth_from_lagna", grahas: twelfth },
+          ]
+        : [],
+    );
+  },
+
+  // Pravrajya：七曜之中四顆以上同在一個星座
+  (h) => {
+    const because: YogaReason[] = [];
+    for (let rashi = 0; rashi < 12; rashi++) {
+      const here = SEVEN.filter((id) => h.g(id).rashi === rashi);
+      if (here.length >= 4) because.push({ code: "four_in_one_sign", grahas: here, rashis: [rashi] });
+    }
+    return result("pravrajya", because);
+  },
+
+  // Nabhasa › Ashraya：七曜全部在啟動、固定或變動星座
+  ashraya("rajju", 0),
+  ashraya("musala", 1),
+  ashraya("nala", 2),
+
+  // Nabhasa › Sankhya：七曜分布的星座數（只算幾何上的個數；古典上其他 Nabhasa Yoga 成立時不另計）
+  sankhya("gola", 1),
+  sankhya("yuga", 2),
+  sankhya("shoola", 3),
+  sankhya("kedara", 4),
+  sankhya("pasha", 5),
+  sankhya("dama", 6),
+  sankhya("veena", 7),
+
+  // Nabhasa › Akriti：七曜落在特定幾個宮位
+  akriti("gada", [
+    [1, 4],
+    [4, 7],
+    [7, 10],
+    [1, 10],
+  ]),
+  akriti("shakata", [[1, 7]]),
+  akriti("vihaga", [[4, 10]]),
+  akriti("shringataka", [[1, 5, 9]]),
+  akriti("hala", [
+    [2, 6, 10],
+    [3, 7, 11],
+    [4, 8, 12],
+  ]),
+  axes("vajra", [1, 7], [4, 10]),
+  axes("yava", [4, 10], [1, 7]),
+  akriti("kamala", [[1, 4, 7, 10]]),
+  akriti("vapi", [
+    [2, 5, 8, 11],
+    [3, 6, 9, 12],
+  ]),
+  akriti("chakra", [[1, 3, 5, 7, 9, 11]]),
+  akriti("samudra", [[2, 4, 6, 8, 10, 12]]),
 ];
 
 export function evaluateYogas(ctx: YogaContext): YogaResult[] {
@@ -309,9 +464,109 @@ export function evaluateYogas(ctx: YogaContext): YogaResult[] {
   const out: YogaResult[] = [];
   for (const rule of RULES) {
     const r = rule(helpers);
-    if (r) out.push(r);
+    if (r) out.push({ ...r, involved: involvedOf(r) });
   }
   return out;
 }
 
 export const YOGA_RULE_COUNT = RULES.length;
+
+/** 規則的分類（瑜伽分頁的篩選用） */
+export type YogaCategory = "sun" | "moon" | "raja" | "mahapurusha" | "nabhasa" | "other";
+
+export const YOGA_CATEGORIES: readonly YogaCategory[] = ["sun", "moon", "raja", "mahapurusha", "nabhasa", "other"];
+
+/** 規則出處的大類（瑜伽分頁的篩選用） */
+export type YogaSource = "bphs" | "textbook" | "other";
+
+export const YOGA_SOURCES: readonly YogaSource[] = ["bphs", "textbook", "other"];
+
+export interface YogaMeta {
+  category: YogaCategory;
+  source: YogaSource;
+  /** 不論成立與否都會檢查的星體；其餘參與星體由成立的依據補上 */
+  subjects: GrahaId[];
+  /** 需要上升星座才能判斷 */
+  needsLagna: boolean;
+}
+
+function meta(category: YogaCategory, source: YogaSource, subjects: GrahaId[] = [], needsLagna = false): YogaMeta {
+  return { category, source, subjects, needsLagna };
+}
+
+/** 每條規則的分類與出處大類；鍵的順序就是規則的執行順序 */
+export const YOGA_META: Record<string, YogaMeta> = {
+  ruchaka: meta("mahapurusha", "bphs", ["mars"], true),
+  bhadra: meta("mahapurusha", "bphs", ["mercury"], true),
+  hamsa: meta("mahapurusha", "bphs", ["jupiter"], true),
+  malavya: meta("mahapurusha", "bphs", ["venus"], true),
+  shasha: meta("mahapurusha", "bphs", ["saturn"], true),
+  gajakesari: meta("raja", "bphs", ["moon", "jupiter"]),
+  budhaditya: meta("sun", "textbook", ["sun", "mercury"]),
+  chandra_mangala: meta("moon", "textbook", ["moon", "mars"]),
+  raja: meta("raja", "bphs", [], true),
+  dhana: meta("raja", "bphs", [], true),
+  neecha_bhanga: meta("other", "other"),
+  harsha: meta("other", "other", [], true),
+  sarala: meta("other", "other", [], true),
+  vimala: meta("other", "other", [], true),
+  sunapha: meta("moon", "bphs", ["moon"]),
+  anapha: meta("moon", "bphs", ["moon"]),
+  durudhara: meta("moon", "bphs", ["moon"]),
+  kemadruma: meta("moon", "bphs", ["moon"]),
+  vesi: meta("sun", "bphs", ["sun"]),
+  vosi: meta("sun", "bphs", ["sun"]),
+  ubhayachari: meta("sun", "bphs", ["sun"]),
+  parivartana: meta("other", "other"),
+  kala_sarpa: meta("other", "other", ["rahu", "ketu"]),
+  mangal_dosha: meta("other", "other", ["mars"], true),
+  adhi: meta("moon", "bphs", ["moon", ...BENEFICS]),
+  guru_mangala: meta("raja", "textbook", ["jupiter", "mars"]),
+  dharma_karmadhipati: meta("raja", "bphs", [], true),
+  yogakaraka: meta("raja", "bphs", [], true),
+  shubha_kartari: meta("other", "bphs", [], true),
+  pravrajya: meta("other", "other"),
+  rajju: meta("nabhasa", "bphs", SEVEN),
+  musala: meta("nabhasa", "bphs", SEVEN),
+  nala: meta("nabhasa", "bphs", SEVEN),
+  gola: meta("nabhasa", "bphs", SEVEN),
+  yuga: meta("nabhasa", "bphs", SEVEN),
+  shoola: meta("nabhasa", "bphs", SEVEN),
+  kedara: meta("nabhasa", "bphs", SEVEN),
+  pasha: meta("nabhasa", "bphs", SEVEN),
+  dama: meta("nabhasa", "bphs", SEVEN),
+  veena: meta("nabhasa", "bphs", SEVEN),
+  gada: meta("nabhasa", "bphs", SEVEN, true),
+  shakata: meta("nabhasa", "bphs", SEVEN, true),
+  vihaga: meta("nabhasa", "bphs", SEVEN, true),
+  shringataka: meta("nabhasa", "bphs", SEVEN, true),
+  hala: meta("nabhasa", "bphs", SEVEN, true),
+  vajra: meta("nabhasa", "bphs", [...BENEFICS, ...MALEFICS], true),
+  yava: meta("nabhasa", "bphs", [...BENEFICS, ...MALEFICS], true),
+  kamala: meta("nabhasa", "bphs", SEVEN, true),
+  vapi: meta("nabhasa", "bphs", SEVEN, true),
+  chakra: meta("nabhasa", "bphs", SEVEN, true),
+  samudra: meta("nabhasa", "bphs", SEVEN, true),
+};
+
+/** 規則代號，依執行順序 */
+export const YOGA_RULE_IDS: readonly string[] = Object.keys(YOGA_META);
+
+function involvedOf(r: YogaResult): GrahaId[] {
+  const ids = new Set<GrahaId>(YOGA_META[r.rule]?.subjects ?? []);
+  for (const reason of [...r.because, ...r.notes]) for (const id of reason.grahas ?? []) ids.add(id);
+  return [...ids];
+}
+
+/** 判定「被太陽燃燒」的方式：threshold = 只看與太陽的距離；exempt = 逆行的水星與順行的金星不算 */
+export type CombustionRule = "threshold" | "exempt";
+
+export const COMBUSTION_RULES: readonly CombustionRule[] = ["threshold", "exempt"];
+
+/** 依燃燒條件調整各星的 combust 標記；回傳新的陣列，不改動傳入的資料 */
+export function applyCombustionRule(grahas: GrahaPosition[], rule: CombustionRule): GrahaPosition[] {
+  if (rule === "threshold") return grahas;
+  return grahas.map((g) =>
+    g.combust && ((g.id === "mercury" && g.retrograde) || (g.id === "venus" && !g.retrograde)) ? { ...g, combust: false } : g,
+  );
+}

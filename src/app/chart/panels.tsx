@@ -26,8 +26,6 @@ import {
   tithiLabel,
 } from "@/lib/names";
 import { DEFAULT_PREFS, usePrefs } from "@/lib/storage";
-import { YOGA_TEXT, reasonText } from "@/lib/yogaText";
-import { YOGA_RULE_COUNT } from "@/core/yoga";
 import { Glyph, nakshatraName as termNakshatra, signDegree, signShort, useTerm } from "./extra/shared";
 
 
@@ -426,74 +424,6 @@ export function NakshatraPanel({ chart }: { chart: ChartFacts }) {
     </div>
   );
 }
-
-
-export function YogaPanel({ chart }: { chart: ChartFacts }) {
-  const matched = chart.yogas.filter((y) => y.matched);
-  const unmatched = chart.yogas.filter((y) => !y.matched);
-  const skipped = YOGA_RULE_COUNT - chart.yogas.length;
-  return (
-    <div className="stack">
-      <p className="muted small">
-        這裡依固定規則檢查了 {chart.yogas.length} 條 Yoga，成立 {matched.length} 條。
-        {skipped > 0 ? `另有 ${skipped} 條需要上升星座才能判斷，因為出生時間不明而略過。` : ""}
-        Yoga 是否成立只代表盤面符合條件；實際表現還要看星的強弱與 Dasha，各派的判定條件也不盡相同。
-      </p>
-      {matched.length === 0 ? <p>這張盤沒有符合目前規則的 Yoga。</p> : null}
-      <div>
-        {matched.map((y) => {
-          const text = YOGA_TEXT[y.rule];
-          return (
-            <details key={y.rule} className="yoga-item" open={matched.length <= 4}>
-              <summary>
-                {text.name} <span className="tag">{text.group}</span>
-              </summary>
-              <p className="small" style={{ marginBlockStart: "0.4rem" }}>
-                <strong>成立條件：</strong>
-                {text.condition}
-              </p>
-              <p className="small" style={{ marginBlockEnd: 0 }}>
-                <strong>這張盤的依據：</strong>
-              </p>
-              <ul className="small">
-                {y.because.map((r, i) => (
-                  <li key={i}>{reasonText(r)}</li>
-                ))}
-              </ul>
-              {y.notes.length > 0 ? (
-                <>
-                  <p className="small" style={{ marginBlockEnd: 0 }}>
-                    <strong>需要留意：</strong>
-                  </p>
-                  <ul className="small">
-                    {y.notes.map((r, i) => (
-                      <li key={i}>{reasonText(r)}</li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-              <p className="small muted">{text.meaning}</p>
-            </details>
-          );
-        })}
-      </div>
-      {unmatched.length > 0 ? (
-        <details>
-          <summary>沒有成立的規則（{unmatched.length} 條）</summary>
-          <ul className="small">
-            {unmatched.map((y) => (
-              <li key={y.rule}>
-                <strong>{YOGA_TEXT[y.rule].name}</strong>：{YOGA_TEXT[y.rule].condition}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </div>
-  );
-}
-
-/* ---------- Panchang ---------- */
 
 export function PanchangPanel({ chart, tzId }: { chart: ChartFacts; tzId: string }) {
   const p = chart.panchang;

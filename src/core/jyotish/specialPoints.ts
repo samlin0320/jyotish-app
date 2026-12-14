@@ -21,6 +21,17 @@
 // 與 Pranapada 可以分開指定（SpecialPointsInput 的 lagnaSun、pranapadaSun）；Pranapada 的修正看的是
 // 實際代入的那個太陽黃經所在的星座。Varnada 用的 Hora Lagna 跟著 lagnaSun 走。
 //
+// Savayava Hora Lagna、Savayava Ghati Lagna（規則是從參考站的畫面歸納出來的，不是照某一本典籍的條文寫的）
+//   Jaimini 一系流傳的算法：把出生時間換成 ghati，Hora Lagna 每 2.5 ghati、Ghati Lagna 每 1 ghati 走一個星座，
+//   從哪裡起數、往哪個方向數看上升星座的奇偶（各家注本說法不一，有的說奇數上升從太陽、偶數上升從上升起數）。
+//   參考站列的這兩項，用下面這條規則可以算到角分一致（核對了白天、夜晚、日出前，奇數與偶數上升共二十幾個時刻）：
+//     f = 白天出生：日出到出生 ÷ 日出到日落；夜晚出生：日落到出生 ÷ 日落到次日日出
+//         （也就是白天與夜晚不管實際長短，各自等分成 30 ghati；夜晚從日落重新起算）
+//     Savayava Hora Lagna  = 上升 ± f × 360°   30 ghati 走 12 個星座
+//     Savayava Ghati Lagna = 上升 ± f × 900°   30 ghati 走 30 個星座
+//     上升在奇數星座取 +（順數），在偶數星座取 −（逆數）。
+//   起點是上升本身的黃經，不用太陽，所以不受「起算的太陽」影響；日出日落的定義改了，f 會跟著變。
+//
 // Varnada Lagna（BPHS〈Varnada〉章）
 //   上升與 Hora Lagna 各自換成數字：奇數星座從牡羊順數，偶數星座從雙魚逆數。
 //   兩者同為奇數或同為偶數時相加，一奇一偶時相減（大減小）；得到的數字再依上升的奇偶，
@@ -53,6 +64,8 @@ export type SpecialKey =
   | "pranapada"
   | "sreeLagna"
   | "induLagna"
+  | "savayavaHoraLagna"
+  | "savayavaGhatiLagna"
   | `v${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`
   | "bhriguBindu"
   | "pranaSphuta"
@@ -121,6 +134,20 @@ export function induLagnaRashi(lagnaRashi: number, moonRashi: number): number {
   return (moonRashi + count - 1) % 12;
 }
 
+/** 白天或夜晚的 30 ghati 裡，Savayava Hora Lagna 走 12 個星座、Savayava Ghati Lagna 走 30 個星座 */
+export const SAVAYAVA_HORA_SPAN = 360;
+export const SAVAYAVA_GHATI_SPAN = 900;
+
+/**
+ * Savayava Hora／Ghati Lagna：從上升出發，上升在奇數星座順數、在偶數星座逆數。
+ * @param periodFraction 出生時刻在所屬的白天（日出到日落）或夜晚（日落到次日日出）裡走過的比例，0 到 1
+ * @param span 整段白天或夜晚走的度數（SAVAYAVA_HORA_SPAN 或 SAVAYAVA_GHATI_SPAN）
+ */
+export function savayavaLagna(lagna: number, periodFraction: number, span: number): number {
+  const direction = rashiOf(lagna) % 2 === 0 ? 1 : -1; // 牡羊（0）是奇數星座
+  return norm360(lagna + direction * periodFraction * span);
+}
+
 /** Varnada 的星座，0 到 11。lagnaRashi、horaRashi 是（已經依宮位往後移過的）上升與 Hora Lagna 星座 */
 export function varnadaRashi(lagnaRashi: number, horaRashi: number): number {
   const odd = (rashi: number) => rashi % 2 === 0; // 牡羊（0）是奇數星座
@@ -155,6 +182,11 @@ export interface SpecialPointsInput {
   /** Pranapada 起算的太陽恆星黃經；省略時用 sunAtSunrise */
   pranapadaSun?: number;
   /**
+   * 出生時刻在所屬的白天（日出到日落）或夜晚（日落到次日日出）裡走過的比例，0 到 1；
+   * Savayava Hora／Ghati Lagna 要用。省略或 null 時這兩項不列
+   */
+  periodFraction?: number | null;
+  /**
    * 組合點（Sphuta）裡代入的 Gulika 恆星黃經（要改用 Maandi 的流派就傳 Maandi 的黃經）；
    * 算不出來時為 null，相關的 Sphuta 會省略
    */
@@ -177,6 +209,10 @@ export function computeSpecialPoints(input: SpecialPointsInput): SpecialPoint[] 
   add("pranapada", "lagna", pranapadaLagna(input.pranapadaSun ?? input.sunAtSunrise, t));
   add("sreeLagna", "lagna", sreeLagna(lagna, moon));
   add("induLagna", "lagna", induLagnaRashi(rashiOf(lagna), rashiOf(moon)) * 30 + degreeInRashi(moon));
+  if (typeof input.periodFraction === "number") {
+    add("savayavaHoraLagna", "lagna", savayavaLagna(lagna, input.periodFraction, SAVAYAVA_HORA_SPAN));
+    add("savayavaGhatiLagna", "lagna", savayavaLagna(lagna, input.periodFraction, SAVAYAVA_GHATI_SPAN));
+  }
 
   const lagnaRashi = rashiOf(lagna);
   const horaRashi = rashiOf(hora);

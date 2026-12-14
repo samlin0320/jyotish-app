@@ -26,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <Link href="/">印度占星</Link>
             <Link href="/western">西洋占星</Link>
+            <Link href="/nakshatra">星宿關係</Link>
             <Link href="/glossary">術語表</Link>
             <Link href="/settings">設定</Link>
             <Link href="/about">關於</Link>

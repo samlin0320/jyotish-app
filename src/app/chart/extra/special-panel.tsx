@@ -17,10 +17,10 @@ import {
 import type { SpecialGroup, SpecialKey } from "@/core/jyotish/specialPoints";
 import { loadSpecialAstro } from "@/core/jyotish/specialSunrise";
 import { VARGA_INFO, VARGA_NUMBERS, isVargaNumber, type VargaNumber } from "@/core/varga";
-import { vargaMethodsOf } from "@/core/vargaMethods";
+import { vargaPositionWith } from "@/core/vargaMethods";
 import { DEFAULT_PREFS, usePrefs } from "@/lib/storage";
 import { Glyph, nakshatraName, signDegree, useTerm, type ExtraPanelProps } from "./shared";
-import { SunriseLine, SunriseModeSelect, useSpecialSettings } from "./upagraha-panel";
+import { SunriseLine, SunriseModeSelect, frameLabel, useHouseOf, useSpecialSettings, type ChartFrameProps } from "./upagraha-panel";
 
 type Filter = "all" | SpecialGroup;
 
@@ -38,13 +38,6 @@ const VARNADA_BASIS_ZH: Record<VarnadaBasis, string> = {
   current: "用這張分盤自己的上升星座與 Hora Lagna 星座重算，度數沿用上升在分盤裡的度數",
   natal: "把本命 D1 算好的 Varnada 和其他點一樣換到分盤",
 };
-
-/** 這張分盤如果選了預設以外的算法，回傳那個算法的名稱 */
-function methodLabel(varga: VargaNumber, methodId: string | undefined): string {
-  const list = vargaMethodsOf(varga);
-  const hit = methodId ? list.find((m) => m.id === methodId) : undefined;
-  return hit && hit !== list[0] ? hit.label : "";
-}
 
 interface NameContext {
   lagnaSunRef: SunRef;
@@ -70,6 +63,14 @@ function fixedNames({ lagnaSunRef, pranapadaSunRef, comboPoint }: NameContext): 
     },
     sreeLagna: { name: "Sree Lagna", hint: "上升 + 月亮在所在月宿走過的比例 × 360°" },
     induLagna: { name: "Indu Lagna", hint: "由上升與月亮各自第九宮主的 Kala 數相加，從月亮星座起數；只到星座，度數沿用月亮" },
+    savayavaHoraLagna: {
+      name: "Savayava Hora Lagna",
+      hint: "從上升起，白天（或夜晚）等分成 30 ghati，每 2.5 ghati 走一個星座；上升在奇數星座順數，在偶數星座逆數",
+    },
+    savayavaGhatiLagna: {
+      name: "Savayava Ghati Lagna",
+      hint: "從上升起，白天（或夜晚）等分成 30 ghati，每 1 ghati 走一個星座；上升在奇數星座順數，在偶數星座逆數",
+    },
     bhriguBindu: { name: "Bhrigu Bindu", hint: "Rahu 順行到月亮的中點" },
     pranaSphuta: { name: "Prana Sphuta", hint: `上升 × 5 + ${combo}` },
     dehaSphuta: { name: "Deha Sphuta", hint: `月亮 × 8 + ${combo}` },
@@ -102,12 +103,10 @@ function nameOf(key: SpecialKey, fixed: Partial<Record<SpecialKey, { name: strin
 
 type Loaded = { key: string; data: ChartSpecialPoints | null; failed: boolean };
 
-export interface SpecialPointsPanelProps extends ExtraPanelProps {
-  /** 要看哪一張分盤（1 是本命 D1）。省略時由面板自己的選單決定 */
-  varga?: VargaNumber;
-}
+/** varga 省略時由面板自己的選單決定要看哪一張分盤；houseBase 省略時宮位從上升起算 */
+export interface SpecialPointsPanelProps extends ExtraPanelProps, ChartFrameProps {}
 
-export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: SpecialPointsPanelProps) {
+export function SpecialPointsPanel({ chart, profile, varga: vargaProp, houseBase = "lagna" }: SpecialPointsPanelProps) {
   const term = useTerm();
   const prefs = usePrefs() ?? DEFAULT_PREFS;
   const { mode, options, key: settingsKey } = useSpecialSettings();
@@ -116,6 +115,10 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const { latitude, longitude, tzId } = profile.birth;
   const timeKnown = chart.lagna !== null;
+  const varga = vargaProp ?? ownVarga;
+  const methodId = prefs.vargaMethods[String(varga)];
+  const lagnaRashi = chart.lagna ? vargaPositionWith(chart.lagna.longitude, varga, methodId).rashi : null;
+  const houseOf = useHouseOf(chart, houseBase, varga, lagnaRashi);
   const key = `${chart.meta.julianDay}|${chart.meta.node}|${latitude}|${longitude}|${timeKnown ? "t" : "n"}|${settingsKey}`;
 
   useEffect(() => {
@@ -145,12 +148,11 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
 
   const current = loaded && loaded.key === key ? loaded : null;
   const data = current?.data ?? null;
-  const varga = vargaProp ?? ownVarga;
-  const methodId = prefs.vargaMethods[String(varga)];
   const view = data ? specialPointsInVarga(data.points, chart.lagna.longitude, varga, methodId, prefs.varnadaBasis) : null;
-  const lagnaRashi = view ? view.lagnaRashi : chart.lagna.rashi;
-  const rows = view ? view.points.filter((p) => filter === "all" || p.group === filter) : [];
-  const vargaNote = methodLabel(varga, methodId);
+  // natal 是本命 D1 的黃經（Bhava 盤的宮位要用它），point 是換到目前這張分盤之後的位置
+  const rows = view
+    ? view.points.map((point, index) => ({ point, natal: data!.points[index].longitude })).filter((r) => filter === "all" || r.point.group === filter)
+    : [];
   const names = fixedNames(options);
   const comboName = COMBO_NAME[options.comboPoint];
 
@@ -204,10 +206,7 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
           </label>
         ) : null}
         <span className="spacer" />
-        <span className="muted small">
-          本命 D{varga}
-          {vargaNote ? `・${vargaNote}` : ""}
-        </span>
+        <span className="muted small">{frameLabel(varga, houseBase, methodId)}</span>
       </div>
 
       {status}
@@ -227,8 +226,8 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
               </tr>
             </thead>
             <tbody>
-              {rows.map((point) => {
-                const p = placePoint(point.longitude, lagnaRashi);
+              {rows.map(({ point, natal }) => {
+                const p = placePoint(point.longitude, null);
                 const { name, hint } = nameOf(point.key, names);
                 return (
                   <tr key={point.key}>
@@ -236,7 +235,7 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
                       {name}
                     </th>
                     <td className="num">{signDegree(p.rashi, p.degree, term)}</td>
-                    <td className="num">{p.house}</td>
+                    <td className="num">{houseOf(point.longitude, natal) ?? "—"}</td>
                     <td>{nakshatraName(p.nakshatra.index, term)}</td>
                     <td>
                       <Glyph id={p.nakshatra.lord} />
@@ -270,6 +269,15 @@ export function SpecialPointsPanel({ chart, profile, varga: vargaProp }: Special
             的算法：上升與 Hora Lagna 各自換成數字（奇數星座從牡羊順數、偶數星座從雙魚逆數），同奇同偶相加、一奇一偶相減，再依上升的奇偶從牡羊順數或從雙魚逆數；第 n
             宮的 Varnada 是把兩者各往後移 n − 1 個星座再算一次。
           </p>
+          <p>
+            Savayava Hora Lagna 與 Savayava Ghati Lagna 是 Jaimini 一系的算法：白天（日出到日落）或夜晚（日落到次日日出）不管實際長短，各自等分成 30 ghati，從上升的黃經出發，Hora 每
+            2.5 ghati、Ghati 每 1 ghati 走一個星座；上升在奇數星座順數，在偶數星座逆數。這條規則是對照其他排盤程式的數值歸納出來的（各家注本對起數的地方說法不一），
+            不是照某一本典籍的條文寫的。它不用太陽，所以不受「起算的太陽」設定影響。
+          </p>
+          {houseBase === "moon" ? <p>目前看的是月亮盤：位置與本命 D1 相同，宮位改從月亮所在的星座起算。</p> : null}
+          {houseBase === "bhava" ? (
+            <p>目前看的是 Bhava 盤：位置與本命 D1 相同，宮位改看黃經落在 Bhava 盤十二宮的哪一段（宮位制依「設定」裡 Bhava 盤的選項）。</p>
+          ) : null}
           {varga === 1 ? null : (
             <p>
               目前看的是 D{varga}：每個點都是把本命 D1 的黃經換到這張分盤（星座、度數、星宿都是分盤裡的位置），宮位從上升在這張分盤的星座起算。Varnada
