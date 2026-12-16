@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# 給 Synology Container Manager 的「專案」或 docker compose 使用。
+# 只在主機上開一個連接埠給區域網路內的反向代理或 Cloudflare Tunnel 連進來；
+# 不需要、也不應該在路由器上對外開這個連接埠。
+services:
+  jyotish:
+    build:
+      context: .
+      args:
+        # 要指到這個執行版本的原始碼（AGPL 的要求）；自己改過程式的話，請換成你的版本庫網址
+        NEXT_PUBLIC_SOURCE_URL: https://github.com/samlin0320/jyotish-app
+    image: jyotish-app:local
+    container_name: jyotish-app
+    restart: unless-stopped
+    ports:
+      # 左邊是主機上的連接埠，被別的服務佔用時改這個數字就好；右邊是容器裡的，不要改
+      - "3210:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

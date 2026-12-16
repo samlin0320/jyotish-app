@@ -56,7 +56,33 @@ npm start -- --port <埠號>
 - `NEXT_PUBLIC_SOURCE_URL` 要在 **build 的時候**設定，指向這個執行版本的原始碼；這是 AGPL 的要求（見下方）。沒設定時「關於」頁會顯示尚未設定。
 - 不支援靜態輸出：`next.config.ts` 開了 `cacheComponents` 與 `partialPrefetching`，Next.js 16.5 不允許它們和 `output: "export"` 並存。
 - 伺服器端不做任何計算，也不存任何資料；命盤的計算與儲存都在使用者的瀏覽器裡。主機只需要送出頁面與 `public/swisseph.wasm`。
-- 印度占星在 `/`、`/chart`，西洋占星在 `/western`；兩個網域可以指向同一個執行個體。
+
+### 一套程式，兩個網址
+
+同一個執行個體可以同時掛兩個網址，只有首頁「/」跟著網址走（`next.config.ts` 的 rewrites，規則在 `src/lib/site.ts`）：
+
+| 主機名稱 | 「/」顯示 |
+|---|---|
+| 以 `vedic.` 開頭，例如 `vedic.example.com` | 印度占星的命盤清單（等同 `/vedic`） |
+| 其他，例如 `astro.example.com`、`localhost` | 主站：西洋占星的命盤清單與各盤種（等同 `/western`） |
+
+- 其餘路徑兩邊完全相同：印度盤在 `/vedic`、`/chart`，西洋盤在 `/western` 底下，從任何一站都能走到另一邊。
+- 前面的反向代理或通道要把原本的 Host 標頭原樣傳進來，分流才會生效。
+- 命盤存在瀏覽器的 localStorage，而瀏覽器把兩個網址當成兩個不同的網站：在其中一站建立的命盤，另一站看不到。要搬過去請用命盤清單的「匯出備份」與「匯入」。
+
+### 用容器執行（例如 Synology Container Manager）
+
+專案根目錄有 `Dockerfile` 與 `compose.yaml`：
+
+```bash
+docker compose up -d --build
+```
+
+- 映像檔以 Node.js 22 建置並執行，容器裡聽 3000，`compose.yaml` 把它對到主機的 3210（被佔用時改左邊的數字）。
+- 不需要掛載資料夾，也沒有要設定的密碼或金鑰。
+- 建置時 Next.js 需要約 2 GB 的可用記憶體。
+- 對外服務建議走 Cloudflare Tunnel 這類通道：在通道裡把兩個公開網址都指到 `http://<主機的區網位址>:3210`，路由器不必對外開連接埠。
+- 更新版本：取得新的原始碼後再執行一次上面的指令。
 
 ## 與參考軟體比對
 

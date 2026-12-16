@@ -1,0 +1,19 @@
+# 建置映像檔時不需要、或不該帶進去的東西
+.git
+.next
+node_modules
+coverage
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+.env*
+npm-debug.log*
+
+# 與參考系統比對時的私人資料
+validation/private
+validation/exports
+validation/reference.csv.bak
+
+# postinstall 會重新複製
+public/swisseph.wasm
