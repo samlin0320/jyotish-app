@@ -6,10 +6,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChartSvg } from "@/components/ChartSvg";
+import { loadShadbalaSwe, runShadbala, type ShadbalaRun } from "@/core/jyotish/shadbala-astro";
+import { chartSpecialPoints, chartUpagrahas, type SpecialOptions } from "@/core/jyotish/specialChart";
+import { loadSpecialAstro } from "@/core/jyotish/specialSunrise";
 import type { ChartFacts } from "@/core/types";
 import { buildChartModel } from "@/lib/chartItems";
 import { validDashaStart, validDashaSystem } from "@/lib/dashaView";
-import { DEFAULT_EXPORT_BLOCKS, buildExportBlocks, joinExportBlocks } from "@/lib/exportText";
+import {
+  COMMON_EXPORT_BLOCKS,
+  DEFAULT_EXPORT_BLOCKS,
+  TECHNIQUE_EXPORT_BLOCKS,
+  buildExportBlocks,
+  isChartExportBlock,
+  joinExportBlocks,
+  type ExportSpecial,
+} from "@/lib/exportText";
 import type { ChartStyle, Prefs, Profile } from "@/lib/storage";
 
 export interface ExportPanelProps {
@@ -32,7 +43,59 @@ export function ExportPanel({ profile, chart, now, chartStyle, prefs }: ExportPa
   const [includeBirth, setIncludeBirth] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(DEFAULT_EXPORT_BLOCKS));
   const [status, setStatus] = useState("");
+  const [loaded, setLoaded] = useState<{ key: string; data: ExportSpecial | null } | null>(null);
+  const [strength, setStrength] = useState<{ key: string; run: ShadbalaRun | null } | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+
+  // 虛星與特殊點要用到日出日落：先載入星曆算好，用的是「虛星」「特殊點」分頁同一組設定
+  const { latitude, longitude, tzId } = profile.birth;
+  const specialOptions: Required<SpecialOptions> = {
+    refraction: prefs.sunriseRefraction,
+    lagnaSunRef: prefs.lagnaSunRef,
+    pranapadaSunRef: prefs.pranapadaSunRef,
+    kalaMoments: prefs.kalaMoments,
+    comboPoint: prefs.comboPoint,
+  };
+  const metaKey = [chart.meta.julianDay, chart.meta.zodiac, chart.meta.ayanamsa, chart.meta.ayanamsaApplied, chart.meta.node, chart.meta.positions].join("|");
+  const specialKey = [metaKey, latitude, longitude, chart.lagna ? "t" : "n", prefs.sunriseMode, JSON.stringify(specialOptions), prefs.varnadaBasis].join("|");
+  useEffect(() => {
+    let cancelled = false;
+    loadSpecialAstro()
+      .then((astro) => {
+        if (cancelled) return;
+        const upagrahas = chartUpagrahas(chart, latitude, longitude, prefs.sunriseMode, "eightfold", astro, specialOptions);
+        const points = chartSpecialPoints(chart, latitude, longitude, prefs.sunriseMode, astro, specialOptions);
+        setLoaded({ key: specialKey, data: { upagrahas, points, varnadaBasis: prefs.varnadaBasis } });
+      })
+      .catch(() => {
+        if (!cancelled) setLoaded({ key: specialKey, data: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // specialKey 已經涵蓋 chart 與偏好設定裡會影響結果的欄位
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specialKey]);
+  const special = loaded && loaded.key === specialKey ? loaded.data : null;
+
+  // Shadbala 也要先載入星曆；算不出來時，用到它的區塊會寫說明文字
+  const strengthKey = [metaKey, latitude, longitude, tzId, chart.lagna ? "t" : "n"].join("|");
+  useEffect(() => {
+    let cancelled = false;
+    loadShadbalaSwe("/swisseph.wasm")
+      .then((swe) => {
+        if (!cancelled) setStrength({ key: strengthKey, run: runShadbala(swe, chart, { latitude, longitude, tzId }) });
+      })
+      .catch(() => {
+        if (!cancelled) setStrength({ key: strengthKey, run: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // strengthKey 已經涵蓋 chart 裡會影響結果的欄位
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strengthKey]);
+  const shadbala = strength && strength.key === strengthKey ? strength.run : null;
 
   const blocks = useMemo(
     () =>
@@ -45,8 +108,12 @@ export function ExportPanel({ profile, chart, now, chartStyle, prefs }: ExportPa
         dashaStart: validDashaStart(prefs.dashaStart),
         karaka: { scheme: prefs.karakaScheme, rahu: prefs.rahuKaraka },
         rashiDasha: prefs.rashiDasha,
+        special,
+        shadbala,
+        bhava: prefs,
       }),
-    [profile, chart, includeBirth, now, prefs.vargaMethods, prefs.nadiamsaNaming, prefs.dashaSystem, prefs.dashaStart, prefs.karakaScheme, prefs.rahuKaraka, prefs.rashiDasha],
+    // prefs 整個放進來：Bhava 盤的幾個設定也會影響內容
+    [profile, chart, includeBirth, now, prefs, special, shadbala],
   );
   const text = joinExportBlocks(blocks, selected);
   const chosen = blocks.filter((b) => selected.has(b.id));
@@ -106,11 +173,17 @@ export function ExportPanel({ profile, chart, now, chartStyle, prefs }: ExportPa
         <button type="button" className="pill" onClick={() => choose(new Set(blocks.map((b) => b.id)))}>
           全選
         </button>
-        <button type="button" className="pill" onClick={() => choose(new Set(DEFAULT_EXPORT_BLOCKS))}>
-          常用
-        </button>
         <button type="button" className="pill" onClick={() => choose(new Set())}>
           全部取消
+        </button>
+        <button type="button" className="pill" onClick={() => choose(new Set(COMMON_EXPORT_BLOCKS))}>
+          常用
+        </button>
+        <button type="button" className="pill" onClick={() => choose(new Set(blocks.filter((b) => isChartExportBlock(b.id)).map((b) => b.id)))}>
+          全部分盤
+        </button>
+        <button type="button" className="pill" onClick={() => choose(new Set(TECHNIQUE_EXPORT_BLOCKS))}>
+          僅技法
         </button>
         <span className="muted small">
           共 {blocks.length} 塊，已選 {chosen.length} 塊・{text.length} 字

@@ -17,13 +17,14 @@ import {
   type SpecialOptions,
 } from "@/core/jyotish/specialChart";
 import { loadSpecialAstro, type SunriseMode } from "@/core/jyotish/specialSunrise";
-import { sunUpagrahas, type PartScheme, type SunUpagrahaKey, type UpagrahaItem, type UpagrahaKey } from "@/core/jyotish/upagraha";
+import { sunUpagrahas, type PartScheme, type SunUpagrahaKey, type UpagrahaItem } from "@/core/jyotish/upagraha";
 import { julianDayToUtc } from "@/core/time";
 import type { ChartFacts } from "@/core/types";
 import type { VargaNumber } from "@/core/varga";
 import { vargaMethodsOf, vargaPositionWith } from "@/core/vargaMethods";
 import { houseFrom, norm360, rashiOf } from "@/core/zodiac";
 import { bhavaView } from "@/lib/chartOptions";
+import { UPAGRAHA_NAME } from "@/lib/export/pointSections";
 import { formatTime } from "@/lib/format";
 import { VARA_ZH } from "@/lib/names";
 import { DEFAULT_PREFS, setPrefs, usePrefs } from "@/lib/storage";
@@ -148,20 +149,6 @@ export function SunriseLine({ sunrise, tzId }: { sunrise: ChartSunrise; tzId: st
 }
 
 /* ---------- 虛星 ---------- */
-
-const UPAGRAHA_NAME: Record<UpagrahaKey, string> = {
-  dhuma: "Dhuma",
-  vyatipata: "Vyatipata",
-  parivesha: "Parivesha",
-  indrachapa: "Indrachapa",
-  upaketu: "Upaketu",
-  kaala: "Kaala",
-  mrityu: "Mrityu",
-  arthaPraharaka: "Artha Praharaka",
-  yamaGhantaka: "Yama Ghantaka",
-  gulika: "Gulika",
-  mandi: "Mandi",
-};
 
 const UPAGRAHA_HINT: Record<SunUpagrahaKey, string> = {
   dhuma: "太陽 + 133°20′",

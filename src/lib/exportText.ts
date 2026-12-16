@@ -4,43 +4,114 @@
 import { computeArudhas } from "@/core/jyotish/arudha";
 import { SOURCES, computeAshtakavarga, type AshtakavargaSource } from "@/core/jyotish/ashtakavarga";
 import { SEVEN_IDS, computeFriendship, type CompoundRelation, type NaturalRelation } from "@/core/jyotish/friendship";
-import { computeDasha, dashaSystemInfo, type DashaStartPoint, type DashaSystemId } from "@/core/dashaSystems";
+import { computeDasha, dashaSystemInfo } from "@/core/dashaSystems";
 import { NADIAMSA_NAMINGS, isNadiamsaNaming, nadiamsaRows } from "@/core/nadiamsaNames";
-import type { RashiDashaOptions } from "@/core/rashiDashaOptions";
-import type { ChartFacts, GrahaId } from "@/core/types";
+import { placePoint } from "@/core/jyotish/specialChart";
+import type { ChartFacts, GrahaId, OuterPlanetId } from "@/core/types";
 import { VARGA_INFO, VARGA_NUMBERS, type VargaNumber } from "@/core/varga";
 import { vargaMethodsOf } from "@/core/vargaMethods";
 import { houseFrom } from "@/core/zodiac";
-import { charaKarakas, vargaRows, type KarakaOptions, type VargaMethodChoice } from "./chartItems";
+import { OUTER_ABBR, OUTER_ZH, charaKarakas, vargaPositionOf, vargaRows, type KarakaOptions, type VargaMethodChoice } from "./chartItems";
 import { DASHA_START_LABEL, dashaLordName } from "./dashaView";
-import { formatDate, formatDegree, formatDms, formatOffset } from "./format";
-import { AYANAMSA_LABEL, DIGNITY_ZH, GRAHA_ABBR, GRAHA_ZH, NAKSHATRA_SANSKRIT, NAKSHATRA_ZH, RASHI_SHORT_ZH, RASHI_ZH } from "./names";
+import { ashtakavargaDetailBlocks } from "./export/ashtakavargaBlocks";
+import { avasthaBlocks } from "./export/avasthaBlocks";
+import { existingCalcBlocks } from "./export/existingBlocks";
+import { pointSections } from "./export/pointSections";
+import { relationBlocks } from "./export/relationBlocks";
+import { strengthBlocks } from "./export/strengthBlocks";
+import { formatDate, formatDegree, formatDms, formatOffset, formatTime } from "./format";
+import {
+  AYANAMSA_LABEL,
+  DIGNITY_ZH,
+  GRAHA_ZH,
+  KARANA_SANSKRIT,
+  NAKSHATRA_SANSKRIT,
+  NAKSHATRA_ZH,
+  NITYA_YOGA_SANSKRIT,
+  RASHI_SHORT_ZH,
+  RASHI_ZH,
+  VARA_SANSKRIT,
+  VARA_ZH,
+  tithiLabel,
+} from "./names";
+import { block, bodyName, row, type ExportBlock, type ExportBlockBuilder, type ExportOptions } from "./export/types";
 import type { Profile } from "./storage";
 import { YOGA_TEXT, reasonText } from "./yogaText";
 
-export interface ExportBlock {
-  id: string;
-  title: string;
-  /** 這一塊的全文，第一行是「=== 標題 ===」 */
-  text: string;
-}
+export type { ExportBlock, ExportContext, ExportOptions, ExportSpecial } from "./export/types";
 
-export interface ExportOptions {
-  /** 是否寫出出生日期、時間與地點 */
-  includeBirth: boolean;
-  /** 「現在」的時間（UTC 毫秒），用來標出目前走到哪一段大運 */
-  now: number;
-  vargaMethods?: VargaMethodChoice | null;
-  nadiamsaNaming?: string | null;
-  dashaSystem: DashaSystemId;
-  dashaStart: DashaStartPoint;
-  karaka?: KarakaOptions;
-  /** 星座大運的細部選項；沒傳就用預設 */
-  rashiDasha?: Partial<RashiDashaOptions>;
-}
+/** 「僅技法」：敵友、Arudha、Yoga、指標星、Ashtakavarga、大運、Shadbala */
+export const TECHNIQUE_EXPORT_BLOCKS: readonly string[] = ["friendship", "arudha", "yogas", "karakas", "ashtakavarga", "dasha", "shadbala"];
 
-/** 一開始就勾選的幾塊：基本資料、本命盤、Navamsa、指標星、大運、成立的 Yoga */
-export const DEFAULT_EXPORT_BLOCKS: readonly string[] = ["intro", "varga-1", "varga-9", "karakas", "dasha", "yogas"];
+/** 「常用」：基本資料、本命盤、Navamsa、Dashamsa，加上「僅技法」那七塊 */
+export const COMMON_EXPORT_BLOCKS: readonly string[] = ["intro", "varga-1", "varga-9", "varga-10", ...TECHNIQUE_EXPORT_BLOCKS];
+
+/** 一開始就勾選的幾塊 */
+export const DEFAULT_EXPORT_BLOCKS: readonly string[] = COMMON_EXPORT_BLOCKS;
+
+/** 「全部分盤」：基本資料、各分盤、月亮盤與 Bhava 盤 */
+export const isChartExportBlock = (id: string): boolean => id === "intro" || id === "moon" || id === "bhava" || /^varga-\d+$/.test(id);
+
+/** 區塊的固定順序；沒列在這裡的排在最後 */
+const EXPORT_ORDER: readonly string[] = [
+  "intro",
+  ...VARGA_NUMBERS.map((n) => `varga-${n}`),
+  "moon",
+  "bhava",
+  "friendship",
+  "arudha",
+  "yogas",
+  "karakas",
+  "ashtakavarga",
+  "dasha",
+  "shadbala",
+  "prastara",
+  "kakshya",
+  "av-reduction",
+  "baladi",
+  "kp-lords",
+  "kp-reverse",
+  "kp-lords-d150",
+  "kp-reverse-d150",
+  "nadiamsa",
+  "rasi-drishti",
+  "argala",
+  "nava-tara",
+  "friendship-detail",
+  "jagradadi",
+  "sayanadi",
+  "special-nakshatra",
+  "rashi-dasha-narayana",
+  "rashi-dasha-sudasa",
+  "rashi-dasha-lagna-kendradi",
+  "rashi-dasha-drig",
+  "rashi-dasha-chara",
+  "precise",
+  "varga-summary",
+  "yoga-rules",
+  "yoga-catalog",
+  "pushkara",
+  "varga-deities",
+  "navamsa-64",
+  "pachakadi",
+  "bhrigu-bindu",
+  "nakshatra-drishti",
+  "graha-arudha",
+  "vaiseshikamsa",
+  "mood-avastha",
+  "combustion-war",
+  "marana-karaka",
+  "pinda-map",
+  "bhava-bala",
+  "ishta-kashta",
+  "drishti-strength",
+  "vimsopaka",
+  "amsa-bala",
+  "varga-karakas",
+];
+
+/** 各組延伸區塊的產生函式 */
+const EXTRA_BUILDERS: readonly ExportBlockBuilder[] = [existingCalcBlocks, ashtakavargaDetailBlocks, avasthaBlocks, relationBlocks, strengthBlocks];
 
 const SOURCE_NAME: Record<AshtakavargaSource, string> = {
   sun: "太陽",
@@ -55,9 +126,6 @@ const SOURCE_NAME: Record<AshtakavargaSource, string> = {
 const NATURAL_ZH: Record<NaturalRelation, string> = { friend: "友", neutral: "中立", enemy: "敵" };
 const COMPOUND_ZH: Record<CompoundRelation, string> = { great_friend: "大友", friend: "友", neutral: "中立", enemy: "敵", great_enemy: "大敵" };
 
-const bodyName = (id: "lagna" | GrahaId) => (id === "lagna" ? "上升 (As)" : `${GRAHA_ZH[id]} (${GRAHA_ABBR[id]})`);
-const row = (cells: (string | number)[]) => cells.join(" | ");
-const block = (id: string, title: string, lines: string[]): ExportBlock => ({ id, title, text: [`=== ${title} ===`, ...lines].join("\n") });
 
 function introBlock(profile: Profile, chart: ChartFacts, options: ExportOptions): ExportBlock {
   const { meta } = chart;
@@ -78,11 +146,39 @@ function introBlock(profile: Profile, chart: ChartFacts, options: ExportOptions)
     `交點：${meta.node === "true" ? "真實交點" : "平均交點"}　行星位置：${meta.positions === "true" ? "真實位置" : "表面位置"}`,
     "宮位：整宮制（上升所在的星座是第一宮）",
     "格式：各表以「|」分欄；度數是星座內的度與分；宮位從該盤的上升星座起算。",
+    ...panchangLines(chart, profile.birth.tzId, options),
   );
+  if (!options.special) lines.push("虛星與特殊點：這次沒有算出（要先取得出生當天的日出時刻），各分盤略過這兩段。");
   return block("intro", "基本資料與計算設定", lines);
 }
 
-function vargaBlock(chart: ChartFacts, n: VargaNumber, methods: VargaMethodChoice | null | undefined): ExportBlock {
+const JULIAN_DAY_OF_UNIX_EPOCH = 2440587.5;
+const MS_PER_DAY = 86_400_000;
+
+/** 出生當下的五項曆法要素；日出日落的時刻等於透露出生日期，只在勾選時才寫 */
+function panchangLines(chart: ChartFacts, tzId: string, options: ExportOptions): string[] {
+  const p = chart.panchang;
+  const tithi = tithiLabel(p.tithi);
+  const lines = [
+    `Panchang：Vara ${VARA_SANSKRIT[p.vara]}（${VARA_ZH[p.vara]}）；Tithi ${tithi.sanskrit}（${tithi.zh}）；Nakshatra ${NAKSHATRA_SANSKRIT[p.nakshatra]}（${NAKSHATRA_ZH[p.nakshatra]}）；Nitya Yoga ${NITYA_YOGA_SANSKRIT[p.yoga]}；Karana ${KARANA_SANSKRIT[p.karana]}`,
+  ];
+  if (!options.includeBirth) return lines;
+  // 有虛星用的那一組日出日落時就寫它：定義跟著設定走，各分盤的虛星與特殊點也是用這一組算的
+  const day = options.special?.upagrahas.sunrise;
+  if (day) {
+    const at = (julianDay: number) => formatTime((julianDay - JULIAN_DAY_OF_UNIX_EPOCH) * MS_PER_DAY, tzId);
+    const basis = `${day.mode === "center" ? "太陽中心" : "太陽上緣"}、${day.refraction ? "計入" : "不計"}大氣折射`;
+    lines.push(`日出：${at(day.context.sunrise)}　日落：${at(day.context.sunset)}（${basis}；出生時刻之前最近的一次日出）`);
+  } else if (p.sunrise !== null) {
+    lines.push(`日出：${formatTime(p.sunrise, tzId)}　日落：${p.sunset === null ? "—" : formatTime(p.sunset, tzId)}`);
+  }
+  return lines;
+}
+
+const outerName = (id: OuterPlanetId): string => `${OUTER_ZH[id]} (${OUTER_ABBR[id]})`;
+
+function vargaBlock(chart: ChartFacts, n: VargaNumber, options: ExportOptions): ExportBlock {
+  const methods = options.vargaMethods;
   const info = VARGA_INFO[n];
   const title = n === 1 ? "分盤 D1 (Rasi)" : `分盤 D${n} (${info.name})`;
   const lines: string[] = [];
@@ -110,12 +206,23 @@ function vargaBlock(chart: ChartFacts, n: VargaNumber, methods: VargaMethodChoic
         ]),
       );
     }
+    for (const o of chart.outer) {
+      const house = chart.lagna ? houseFrom(chart.lagna.rashi, o.rashi) : "-";
+      const nakshatra = `${NAKSHATRA_SANSKRIT[o.nakshatra.index]}（${NAKSHATRA_ZH[o.nakshatra.index]}）`;
+      lines.push(row([outerName(o.id), RASHI_ZH[o.rashi], formatDegree(o.degree), house, o.retrograde ? "逆" : "順", nakshatra, o.nakshatra.pada, "-"]));
+    }
   } else {
-    lines.push(row(["星體", "星座", "度數", "宮位"]));
-    for (const r of vargaRows(chart, n, methods)) {
-      lines.push(row([bodyName(r.id), RASHI_ZH[r.position.rashi], formatDegree(r.position.degree), r.house ?? "-"]));
+    lines.push(row(["星體", "星座", "度數", "宮位", "星宿", "Pada"]));
+    const rows = vargaRows(chart, n, methods);
+    const lagnaRashi = rows.find((r) => r.id === "lagna")?.position.rashi ?? null;
+    const outer = chart.outer.map((o) => ({ name: outerName(o.id), position: vargaPositionOf(o.longitude, n, methods) }));
+    for (const r of [...rows.map((v) => ({ name: bodyName(v.id), position: v.position })), ...outer]) {
+      const place = placePoint(r.position.longitude, lagnaRashi);
+      const nakshatra = `${NAKSHATRA_SANSKRIT[place.nakshatra.index]}（${NAKSHATRA_ZH[place.nakshatra.index]}）`;
+      lines.push(row([r.name, RASHI_ZH[r.position.rashi], formatDegree(r.position.degree), place.house ?? "-", nakshatra, place.nakshatra.pada]));
     }
   }
+  lines.push(...pointSections(options.special, chart.lagna?.longitude ?? null, n, methods?.[String(n)] ?? undefined));
   return block(`varga-${n}`, title, lines);
 }
 
@@ -124,6 +231,7 @@ function moonBlock(chart: ChartFacts): ExportBlock {
   const lines = [`以月亮所在的${RASHI_ZH[moon.rashi]}為第一宮。`, row(["星體", "星座", "從月亮起算的宮位"])];
   if (chart.lagna) lines.push(row(["上升 (As)", RASHI_ZH[chart.lagna.rashi], houseFrom(moon.rashi, chart.lagna.rashi)]));
   for (const g of chart.grahas) lines.push(row([bodyName(g.id), RASHI_ZH[g.rashi], houseFrom(moon.rashi, g.rashi)]));
+  for (const o of chart.outer) lines.push(row([outerName(o.id), RASHI_ZH[o.rashi], houseFrom(moon.rashi, o.rashi)]));
   return block("moon", "月亮盤 (Chandra Lagna)", lines);
 }
 
@@ -245,7 +353,7 @@ function nadiamsaBlock(chart: ChartFacts, options: ExportOptions): ExportBlock {
 export function buildExportBlocks(profile: Profile, chart: ChartFacts, options: ExportOptions): ExportBlock[] {
   const blocks: (ExportBlock | null)[] = [
     introBlock(profile, chart, options),
-    ...VARGA_NUMBERS.map((n) => vargaBlock(chart, n, options.vargaMethods)),
+    ...VARGA_NUMBERS.map((n) => vargaBlock(chart, n, options)),
     moonBlock(chart),
     summaryBlock(chart, options.vargaMethods),
     preciseBlock(chart),
@@ -256,8 +364,14 @@ export function buildExportBlocks(profile: Profile, chart: ChartFacts, options: 
     yogaBlock(chart),
     dashaBlock(profile, chart, options),
     nadiamsaBlock(chart, options),
+    ...EXTRA_BUILDERS.flatMap((build) => build({ profile, chart, options })),
   ];
-  return blocks.filter((b): b is ExportBlock => b !== null);
+  const rank = (id: string) => {
+    const index = EXPORT_ORDER.indexOf(id);
+    return index < 0 ? EXPORT_ORDER.length : index;
+  };
+  // sort 是穩定排序：沒列在順序表裡的區塊維持原本的先後
+  return blocks.filter((b): b is ExportBlock => b !== null).sort((a, b) => rank(a.id) - rank(b.id));
 }
 
 /** 依原本的順序把勾選的區塊接成一份文字 */
