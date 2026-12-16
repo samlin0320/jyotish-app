@@ -36,7 +36,7 @@ export function WesternHome() {
           <li>命盤檔案與印度占星共用，建立一次，兩邊都能看。</li>
         </ul>
         <div className="row">
-          <Link className="button primary" href="/new">
+          <Link className="button primary" href="/new?to=western">
             建立第一張命盤
           </Link>
         </div>
@@ -50,7 +50,7 @@ export function WesternHome() {
     <div className="stack">
       <div className="row">
         <h1 style={{ marginInlineEnd: "auto", marginBlockEnd: 0 }}>西洋占星命盤</h1>
-        <Link className="button primary" href="/new">
+        <Link className="button primary" href="/new?to=western">
           新增命盤
         </Link>
       </div>
@@ -72,7 +72,7 @@ export function WesternHome() {
               <Link className="button compact" href={`/chart?id=${encodeURIComponent(p.id)}`}>
                 印度占星盤
               </Link>
-              <Link className="button compact" href={`/new?id=${encodeURIComponent(p.id)}`}>
+              <Link className="button compact" href={`/new?id=${encodeURIComponent(p.id)}&to=western`}>
                 修改
               </Link>
             </div>

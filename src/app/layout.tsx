@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="brand">
               Jyotish 排盤
             </Link>
-            <Link href="/">印度占星</Link>
+            <Link href="/vedic">印度占星</Link>
             <Link href="/western">西洋占星</Link>
             <Link href="/nakshatra">星宿關係</Link>
             <Link href="/glossary">術語表</Link>

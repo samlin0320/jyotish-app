@@ -9,6 +9,7 @@ import { birthZonedToUtc, isValidTimeZone, parseLocalDateTime } from "@/core/tim
 import type { TimePrecision } from "@/core/types";
 import { formatCoordinate, formatOffset } from "@/lib/format";
 import { PLACES, placeLabel, searchPlaces, type Place } from "@/lib/places";
+import { chartPathAfterSave } from "@/lib/site";
 import { saveProfile, useProfiles, type Profile } from "@/lib/storage";
 
 const ZONES: string[] = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
@@ -81,10 +82,16 @@ export function BirthForm() {
       </div>
     );
   }
-  return <FormInner key={existing?.id ?? "new"} existing={existing} />;
+  return <FormInner key={existing?.id ?? "new"} existing={existing} returnTo={params.get("to")} />;
 }
 
-function FormInner({ existing }: { existing?: Profile }) {
+interface FormInnerProps {
+  existing?: Profile;
+  /** 網址上的 ?to=：存檔後回哪一邊的命盤（見 chartPathAfterSave） */
+  returnTo: string | null;
+}
+
+function FormInner({ existing, returnTo }: FormInnerProps) {
   const router = useRouter();
   const uid = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -171,7 +178,7 @@ function FormInner({ existing }: { existing?: Profile }) {
         ...(ignoreDst && info?.dstIgnored ? { ignoreDst: true } : {}),
       },
     });
-    router.push(`/chart?id=${encodeURIComponent(profile.id)}`);
+    router.push(chartPathAfterSave(profile.id, returnTo));
   }
 
   const zoneOptions = tzId && !ZONES.includes(tzId) ? [tzId, ...ZONES] : ZONES;

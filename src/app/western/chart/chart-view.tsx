@@ -106,7 +106,7 @@ export function WesternChartView() {
           <button type="button" className="button" onClick={() => setRefresh((n) => n + 1)}>
             再試一次
           </button>
-          <Link className="button" href={`/new?id=${encodeURIComponent(profile.id)}`}>
+          <Link className="button" href={`/new?id=${encodeURIComponent(profile.id)}&to=western`}>
             檢查出生資料
           </Link>
         </div>
@@ -220,7 +220,7 @@ function ChartBody({ profile, prefs, chart }: { profile: Profile; prefs: Western
           <Link className="button compact" href={`/chart?id=${encodeURIComponent(profile.id)}`}>
             印度占星盤
           </Link>
-          <Link className="button compact" href={`/new?id=${encodeURIComponent(profile.id)}`}>
+          <Link className="button compact" href={`/new?id=${encodeURIComponent(profile.id)}&to=western`}>
             修改資料
           </Link>
         </div>

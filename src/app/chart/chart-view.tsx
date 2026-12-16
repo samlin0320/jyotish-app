@@ -123,7 +123,7 @@ export function ChartView() {
       <div className="stack">
         <h1>找不到這張命盤</h1>
         <p>這張命盤可能已經被刪除，或是存在另一台裝置上。命盤只存在建立它的那台裝置裡。</p>
-        <Link className="button" href="/">
+        <Link className="button" href="/vedic">
           回到命盤清單
         </Link>
       </div>
