@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Tabs } from "@/components/Tabs";
+import { KindTabs } from "@/components/western/kinds/KindTabs";
 import { AntisciaPanel } from "@/components/western/techniques/AntisciaPanel";
 import { DignityTable } from "@/components/western/techniques/DignityTable";
 import { FirdariaPanel } from "@/components/western/techniques/FirdariaPanel";
@@ -25,6 +26,7 @@ import { firdariaPeriods } from "@/western/classical/timeLords";
 import { ASPECT_POINTS, PLANETS } from "@/western/constants";
 import { loadWesternEphemeris } from "@/western/ephemerisClient";
 import { houseOfLongitude } from "@/western/houses";
+import { chartKindOfTechniqueTab, techniqueTabFromQuery, type TechniqueTabId } from "@/western/kinds/techniqueTabs";
 import { WESTERN_WARNING_ZH } from "@/western/names";
 import { settingsFromPrefs, useWesternPrefs } from "@/western/prefs";
 import type { PlanetId, WesternChart } from "@/western/types";
@@ -110,12 +112,13 @@ export function TechniquesView() {
   return <TechniquesBody profile={profile} chart={ready.chart} />;
 }
 
-/** 盤種列的法達、小限連結會用 ?tab= 指定要開哪一個分頁 */
-const TAB_IDS = ["dignities", "lots", "stars", "antiscia", "midpoints", "firdaria", "profection"];
-
 function TechniquesBody({ profile, chart }: { profile: Profile; chart: WesternChart }) {
+  // 盤種列的法達、小限連結用 ?tab= 指定分頁。自己點的分頁只在網址沒變的期間有效：
+  // 從法達再點盤種列的小限時網址變了，就跟著網址走
   const wanted = useSearchParams().get("tab");
-  const [tab, setTab] = useState(wanted && TAB_IDS.includes(wanted) ? wanted : "dignities");
+  const [picked, setPicked] = useState<{ query: string | null; tab: TechniqueTabId } | null>(null);
+  const tab = picked && picked.query === wanted ? picked.tab : techniqueTabFromQuery(wanted);
+  const setTab = (next: string) => setPicked({ query: wanted, tab: techniqueTabFromQuery(next) });
   // 現在的時刻只在瀏覽器裡取，避免伺服器端與瀏覽器算出不同的畫面
   const now = useNow();
 
@@ -235,6 +238,8 @@ function TechniquesBody({ profile, chart }: { profile: Profile; chart: WesternCh
           </ul>
         </div>
       ) : null}
+
+      <KindTabs current={chartKindOfTechniqueTab(tab)} profileId={profile.id} />
 
       <Tabs
         label="古典技法"

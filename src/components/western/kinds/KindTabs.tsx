@@ -5,8 +5,15 @@
 
 import Link from "next/link";
 import { CHART_KINDS, chartKindHref, type ChartKindId } from "@/western/kinds/registry";
+import "./kinds.css";
 
-export function KindTabs({ current, profileId }: { current: ChartKindId; profileId: string }) {
+interface KindTabsProps {
+  /** 目前這一頁是哪一個盤種；不屬於任何盤種的頁面傳 null，整列都是連結 */
+  current: ChartKindId | null;
+  profileId: string;
+}
+
+export function KindTabs({ current, profileId }: KindTabsProps) {
   return (
     <nav className="k-tabs" aria-label="盤種">
       <ul>
